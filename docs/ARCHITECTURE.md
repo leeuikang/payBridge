@@ -49,33 +49,66 @@ payBridge는 Spring Boot 기반의 결제 처리 백엔드 서비스입니다.
 
 ```
 org.paybridge
-├── PayBridgeApplication.java
+├── PayBridgeApplication.java                  # 애플리케이션 진입점
 ├── controller/
-│   ├── PaymentController.java
-│   └── UserController.java
+│   ├── AuthController.java                    # 로그인, 토큰 갱신 엔드포인트
+│   ├── OrderController.java                   # 주문 생성·조회·확인·취소 엔드포인트
+│   ├── PaymentController.java                 # 결제 처리·취소·환불 엔드포인트
+│   ├── PaymentMethodController.java           # 결제수단 등록·조회·삭제 엔드포인트
+│   └── UserController.java                    # 회원가입·조회·비활성화 엔드포인트
 ├── service/
-│   ├── PaymentService.java
-│   └── UserService.java
+│   ├── AuthService.java                       # 로그인 인증, JWT 발급·갱신
+│   ├── OrderService.java                      # 주문 생성·상태 변경 비즈니스 로직
+│   ├── PaymentMethodService.java              # 결제수단 등록·기본 설정 비즈니스 로직
+│   ├── PaymentService.java                    # 결제 처리·환불 비즈니스 로직
+│   └── UserService.java                       # 회원 조회·가입·비활성화 비즈니스 로직
 ├── repository/
-│   ├── PaymentRepository.java
-│   └── UserRepository.java
+│   ├── OrderRepository.java                   # 주문 DB 접근 (JPA)
+│   ├── PaymentMethodRepository.java           # 결제수단 DB 접근 (JPA)
+│   ├── PaymentRepository.java                 # 결제 DB 접근 (JPA)
+│   └── UserRepository.java                    # 회원 DB 접근 (JPA)
 ├── domain/
-│   ├── Payment.java
-│   ├── User.java
-│   └── enums/
-│       └── PaymentStatus.java
+│   ├── Order.java                             # 주문 엔티티 (confirm·cancel·ship 도메인 메서드 포함)
+│   ├── OrderItem.java                         # 주문 항목 엔티티
+│   ├── Payment.java                           # 결제 엔티티 (complete·fail·cancel·refund 도메인 메서드 포함)
+│   ├── PaymentMethod.java                     # 결제수단 엔티티 (markAsDefault 도메인 메서드 포함)
+│   ├── User.java                              # 회원 엔티티 (deactivate 도메인 메서드 포함)
+│   └── constant/
+│       ├── OrderStatus.java                   # 주문 상태 enum (PENDING→DELIVERED)
+│       ├── PaymentMethodType.java             # 결제수단 유형 enum (CARD·BANK_TRANSFER 등)
+│       └── PaymentStatus.java                 # 결제 상태 enum (PENDING→REFUNDED 등)
 ├── dto/
 │   ├── request/
-│   │   └── PaymentRequest.java
+│   │   ├── LoginRequest.java                  # 로그인 요청 (email, password)
+│   │   ├── OrderItemRequest.java              # 주문 항목 요청 (productId, quantity, unitPrice)
+│   │   ├── OrderRequest.java                  # 주문 생성 요청 (items, shippingAddress)
+│   │   ├── PaymentMethodRequest.java          # 결제수단 등록 요청 (type, cardNumber 등)
+│   │   ├── PaymentRequest.java                # 결제 요청 (orderId, paymentMethodId, amount)
+│   │   ├── RefreshTokenRequest.java           # 토큰 갱신 요청 (refreshToken)
+│   │   └── RegisterRequest.java              # 회원가입 요청 (email, name, password)
 │   └── response/
-│       └── PaymentResponse.java
+│       ├── ApiResponse.java                   # 공통 응답 래퍼 (success, data, error, timestamp)
+│       ├── OrderItemResponse.java             # 주문 항목 응답
+│       ├── OrderResponse.java                 # 주문 응답
+│       ├── PaymentMethodResponse.java         # 결제수단 응답
+│       ├── PaymentResponse.java               # 결제 응답
+│       ├── TokenResponse.java                 # JWT 토큰 응답 (accessToken, refreshToken)
+│       └── UserResponse.java                  # 회원 응답
+├── security/
+│   ├── CustomUserDetailsService.java          # Spring Security용 사용자 로드 (이메일·ID)
+│   ├── JwtAuthenticationFilter.java           # 요청마다 JWT 검증 후 SecurityContext 설정
+│   ├── JwtTokenProvider.java                  # JWT 생성·검증·파싱
+│   └── UserPrincipal.java                     # 인증된 사용자 정보 래퍼 (UserDetails 구현)
 ├── config/
-│   ├── SecurityConfig.java
-│   └── JpaConfig.java
+│   ├── JpaConfig.java                         # JPA Auditing 활성화
+│   ├── SecurityConfig.java                    # Security 필터 체인·URL 권한 설정
+│   └── SwaggerConfig.java                     # Swagger/OpenAPI 문서 설정
 └── exception/
-    ├── GlobalExceptionHandler.java
-    ├── PaymentException.java
-    └── ErrorResponse.java
+    ├── BusinessException.java                 # 비즈니스 예외 기반 클래스 (ErrorCode 포함)
+    ├── ErrorCode.java                         # 에러 코드 enum (HTTP 상태 + 메시지 매핑)
+    ├── ErrorDetail.java                       # 에러 상세 DTO (code, message)
+    ├── ErrorResponse.java                     # 에러 응답 DTO (success=false, error, timestamp)
+    └── GlobalExceptionHandler.java            # 전역 예외 처리 (@RestControllerAdvice)
 ```
 
 ---

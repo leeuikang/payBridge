@@ -79,33 +79,33 @@ DB 연결 및 JPA 설정. 엔티티 작성 후 바로 진행.
 
 ---
 
-## 7단계 — 보안 (`config/`, `security/`)
+## 7단계 — 보안 (`config/`, `security/`) ✅
 
 이메일/비밀번호 로그인 + JWT 토큰 방식. 기본 기능 완성 후 적용.
 
 ### 사전 작업 (엔티티/스키마 수정)
-- [ ] `domain/User.java` — `password` 필드 추가
-- [ ] `resources/schema.sql` — `users` 테이블에 `password` 컬럼 추가
-- [ ] `DATABASE.md` — users 테이블 정의 업데이트
+- [x] `domain/User.java` — `password` 필드 추가
+- [x] `resources/schema.sql` — `users` 테이블에 `password` 컬럼 추가
+- [x] `DATABASE.md` — users 테이블 정의 업데이트
 
 ### 의존성
-- [ ] `build.gradle` — `spring-boot-starter-security`, `jjwt` 추가
+- [x] `build.gradle` — `spring-boot-starter-security`, `jjwt` 추가
 
 ### JWT
-- [ ] `security/JwtTokenProvider.java` — JWT 생성/검증/파싱
-- [ ] `security/JwtAuthenticationFilter.java` — 요청마다 토큰 검증 (`OncePerRequestFilter`)
+- [x] `security/JwtTokenProvider.java` — JWT 생성/검증/파싱
+- [x] `security/JwtAuthenticationFilter.java` — 요청마다 토큰 검증 (`OncePerRequestFilter`)
 
 ### 인증
-- [ ] `dto/request/LoginRequest.java` — email, password
-- [ ] `dto/response/TokenResponse.java` — accessToken, refreshToken
-- [ ] `service/AuthService.java` — 로그인 처리, 비밀번호 검증, JWT 발급
-- [ ] `controller/AuthController.java` — `POST /api/v1/auth/login`, `POST /api/v1/auth/refresh`
+- [x] `dto/request/LoginRequest.java` — email, password
+- [x] `dto/response/TokenResponse.java` — accessToken, refreshToken
+- [x] `service/AuthService.java` — 로그인 처리, 비밀번호 검증, JWT 발급
+- [x] `controller/AuthController.java` — `POST /api/v1/auth/login`, `POST /api/v1/auth/refresh`
 
 ### 설정
-- [ ] `config/SecurityConfig.java` — 필터 체인, URL 권한 설정 (`/api/v1/auth/**` 허용, 나머지 인증 필요)
+- [x] `config/SecurityConfig.java` — 필터 체인, URL 권한 설정 (`/api/v1/auth/**` 허용, 나머지 인증 필요)
 
 ### 기존 코드 수정 (검토 이슈 반영)
-- [ ] `dto/request/OrderRequest.java` — `userId` 필드 제거, `@AuthenticationPrincipal`로 대체
+- [x] `dto/request/OrderRequest.java` — `userId` 필드 제거, `@AuthenticationPrincipal`로 대체
 
 ---
 

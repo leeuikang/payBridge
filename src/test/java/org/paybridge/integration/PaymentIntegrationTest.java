@@ -1,0 +1,275 @@
+package org.paybridge.integration;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.paybridge.domain.User;
+import org.paybridge.dto.request.OrderItemRequest;
+import org.paybridge.dto.request.OrderRequest;
+import org.paybridge.dto.request.PaymentMethodRequest;
+import org.paybridge.dto.request.PaymentRequest;
+import org.paybridge.domain.constant.PaymentMethodType;
+import org.paybridge.repository.UserRepository;
+import org.paybridge.security.JwtTokenProvider;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.context.WebApplicationContext;
+
+import java.util.List;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
+@Transactional
+class PaymentIntegrationTest {
+
+    @Autowired
+    private WebApplicationContext wac;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private JwtTokenProvider jwtTokenProvider;
+
+    private MockMvc mockMvc;
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    private String token;
+    private User testUser;
+
+    @BeforeEach
+    void setUp() {
+        mockMvc = MockMvcBuilders.webAppContextSetup(wac)
+                .apply(SecurityMockMvcConfigurers.springSecurity())
+                .build();
+        testUser = userRepository.save(User.builder()
+                .email("payment-test@example.com")
+                .name("결제테스터")
+                .password(passwordEncoder.encode("password123"))
+                .build());
+        token = jwtTokenProvider.generateAccessToken(testUser.getId());
+    }
+
+    private Long createPaymentMethod() throws Exception {
+        PaymentMethodRequest request = PaymentMethodRequest.builder()
+                .type(PaymentMethodType.CARD)
+                .cardNumber("1234567890121234")
+                .isDefault(true)
+                .build();
+        MvcResult result = mockMvc.perform(post("/api/v1/payment-methods")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        return objectMapper.readTree(result.getResponse().getContentAsString())
+                .at("/data/paymentMethodId").asLong();
+    }
+
+    private Long createOrder() throws Exception {
+        OrderRequest request = OrderRequest.builder()
+                .items(List.of(
+                        OrderItemRequest.builder()
+                                .productId(1L)
+                                .quantity(1)
+                                .unitPrice(10000)
+                                .build()
+                ))
+                .shippingAddress("서울시 강남구 테헤란로")
+                .build();
+        MvcResult result = mockMvc.perform(post("/api/v1/orders")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        return objectMapper.readTree(result.getResponse().getContentAsString())
+                .at("/data/orderId").asLong();
+    }
+
+    private Long pay(Long orderId, Long paymentMethodId) throws Exception {
+        PaymentRequest request = PaymentRequest.builder()
+                .orderId(orderId)
+                .paymentMethodId(paymentMethodId)
+                .amount(10000)
+                .build();
+        MvcResult result = mockMvc.perform(post("/api/v1/payments")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        return objectMapper.readTree(result.getResponse().getContentAsString())
+                .at("/data/paymentId").asLong();
+    }
+
+    // ── 결제수단 테스트 ──────────────────────────────
+
+    @Test
+    void 결제수단_등록_후_목록에서_조회된다() throws Exception {
+        // Arrange & Act
+        createPaymentMethod();
+        createPaymentMethod();
+
+        // Assert
+        mockMvc.perform(get("/api/v1/payment-methods")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(2));
+    }
+
+    @Test
+    void 결제수단_등록_시_카드번호가_마스킹된다() throws Exception {
+        // Act & Assert
+        mockMvc.perform(post("/api/v1/payment-methods")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                PaymentMethodRequest.builder()
+                                        .type(PaymentMethodType.CARD)
+                                        .cardNumber("1234567890121234")
+                                        .isDefault(false)
+                                        .build())))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.maskedNumber").value("************1234"));
+    }
+
+    @Test
+    void 기본_결제수단_설정_후_isDefault가_true가_된다() throws Exception {
+        // Arrange
+        Long pmId1 = createPaymentMethod();
+        Long pmId2 = createPaymentMethod();
+
+        // Act
+        mockMvc.perform(patch("/api/v1/payment-methods/" + pmId2 + "/default")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+
+        // Assert
+        mockMvc.perform(get("/api/v1/payment-methods")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.data[?(@.paymentMethodId == " + pmId2 + ")].isDefault").value(true));
+    }
+
+    @Test
+    void 결제수단_삭제_후_목록에서_제거된다() throws Exception {
+        // Arrange
+        Long pmId = createPaymentMethod();
+
+        // Act
+        mockMvc.perform(delete("/api/v1/payment-methods/" + pmId)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
+
+        // Assert
+        mockMvc.perform(get("/api/v1/payment-methods")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.data.length()").value(0));
+    }
+
+    // ── 결제 테스트 ──────────────────────────────────
+
+    @Test
+    void 결제_완료_후_상태가_COMPLETED다() throws Exception {
+        // Arrange
+        Long pmId = createPaymentMethod();
+        Long orderId = createOrder();
+
+        // Act & Assert
+        mockMvc.perform(post("/api/v1/payments")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                PaymentRequest.builder()
+                                        .orderId(orderId)
+                                        .paymentMethodId(pmId)
+                                        .amount(10000)
+                                        .build())))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.status").value("COMPLETED"))
+                .andExpect(jsonPath("$.data.amount").value(10000));
+    }
+
+    @Test
+    void 결제_완료_후_환불_신청_시_상태가_REFUND_REQUESTED가_된다() throws Exception {
+        // Arrange
+        Long pmId = createPaymentMethod();
+        Long orderId = createOrder();
+        Long paymentId = pay(orderId, pmId);
+
+        // Act
+        mockMvc.perform(patch("/api/v1/payments/" + paymentId + "/refund")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+
+        // Assert
+        mockMvc.perform(get("/api/v1/payments/" + paymentId)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.data.status").value("REFUND_REQUESTED"));
+    }
+
+    @Test
+    void 완료된_결제_취소_시_400을_반환한다() throws Exception {
+        // Arrange
+        Long pmId = createPaymentMethod();
+        Long orderId = createOrder();
+        Long paymentId = pay(orderId, pmId);
+
+        // Act & Assert
+        mockMvc.perform(patch("/api/v1/payments/" + paymentId + "/cancel")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false));
+    }
+
+    @Test
+    void 결제_금액_불일치_시_400을_반환한다() throws Exception {
+        // Arrange
+        Long pmId = createPaymentMethod();
+        Long orderId = createOrder();
+
+        // Act & Assert
+        mockMvc.perform(post("/api/v1/payments")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                PaymentRequest.builder()
+                                        .orderId(orderId)
+                                        .paymentMethodId(pmId)
+                                        .amount(5000)
+                                        .build())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false));
+    }
+
+    @Test
+    void 결제_완료_시_주문_상태도_CONFIRMED로_변경된다() throws Exception {
+        // Arrange
+        Long pmId = createPaymentMethod();
+        Long orderId = createOrder();
+
+        // Act
+        pay(orderId, pmId);
+
+        // Assert
+        mockMvc.perform(get("/api/v1/orders/" + orderId)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.data.status").value("CONFIRMED"));
+    }
+}

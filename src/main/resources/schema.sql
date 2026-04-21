@@ -2,6 +2,7 @@ CREATE TABLE IF NOT EXISTS users (
     id           BIGINT       NOT NULL AUTO_INCREMENT,
     email        VARCHAR(100) NOT NULL,
     name         VARCHAR(50)  NOT NULL,
+    active       TINYINT(1)   NOT NULL DEFAULT 1,
     created_at   DATETIME     NOT NULL,
     updated_at   DATETIME     NOT NULL,
     PRIMARY KEY (id),

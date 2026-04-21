@@ -40,12 +40,20 @@ public class User {
     private String name;
 
     @Builder.Default
+    @Column(nullable = false)
+    private boolean active = true;
+
+    @Builder.Default
     @OneToMany(mappedBy = "user")
     private List<Order> orders = new ArrayList<>();
 
     @Builder.Default
     @OneToMany(mappedBy = "user")
     private List<PaymentMethod> paymentMethods = new ArrayList<>();
+
+    public void deactivate() {
+        this.active = false;
+    }
 
     @CreatedDate
     @Column(nullable = false, updatable = false)

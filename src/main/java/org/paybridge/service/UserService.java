@@ -2,6 +2,7 @@ package org.paybridge.service;
 
 import lombok.RequiredArgsConstructor;
 import org.paybridge.domain.User;
+import org.paybridge.dto.request.RegisterRequest;
 import org.paybridge.exception.BusinessException;
 import org.paybridge.exception.ErrorCode;
 import org.paybridge.repository.UserRepository;
@@ -27,10 +28,19 @@ public class UserService {
     }
 
     @Transactional
-    public User save(User user) {
-        if (userRepository.existsByEmail(user.getEmail())) {
+    public User register(RegisterRequest request) {
+        if (userRepository.existsByEmail(request.getEmail())) {
             throw new BusinessException(ErrorCode.EMAIL_ALREADY_EXISTS);
         }
-        return userRepository.save(user);
+        return userRepository.save(User.builder()
+                .email(request.getEmail())
+                .name(request.getName())
+                .build());
+    }
+
+    @Transactional
+    public void deactivate(Long userId) {
+        User user = findById(userId);
+        user.deactivate();
     }
 }

@@ -113,6 +113,49 @@ DB 연결 및 JPA 설정. 엔티티 작성 후 바로 진행.
 
 각 단계 완료 시 병행 작성 권장.
 
-- [ ] 단위 테스트 — Service 계층 (`@ExtendWith(MockitoExtension.class)`)
-- [ ] 슬라이스 테스트 — Controller 계층 (`@WebMvcTest`)
-- [ ] 통합 테스트 — 전체 흐름 (`@SpringBootTest`)
+- [x] 단위 테스트 — Service 계층 (`@ExtendWith(MockitoExtension.class)`)
+- [x] 단위 테스트 — Domain 계층 (Order, Payment, PaymentMethod, User)
+- [x] 슬라이스 테스트 — Controller 계층 (`@WebMvcTest`)
+- [x] 통합 테스트 — 전체 흐름 (`@SpringBootTest`)
+
+---
+
+## 9단계 — PG사 연동 (`gateway/`)
+
+각 PG사별 결제 요청 / 승인 / 취소 / 웹훅 흐름 구현.
+공통 인터페이스(`PaymentGateway`)를 정의하고 각 PG사는 Adapter 패턴으로 구현.
+
+### 공통 구조
+- [ ] `gateway/PaymentGateway.java` — 공통 인터페이스 (charge, cancel)
+- [ ] `gateway/PaymentGatewayResult.java` — 공통 결과 DTO
+- [ ] `gateway/PaymentGatewayFactory.java` — PaymentMethodType별 Adapter 선택
+
+### 토스페이먼츠 (TossPayments)
+- [ ] `gateway/toss/TossPaymentsAdapter.java` — PaymentGateway 구현체
+- [ ] `gateway/toss/TossPaymentsClient.java` — REST API 호출
+- [ ] `gateway/toss/dto/` — 요청/응답 DTO
+- [ ] 웹훅 수신 엔드포인트 (`POST /api/v1/webhooks/toss`)
+
+### 카카오페이 (KakaoPay)
+- [ ] `gateway/kakao/KakaoPayAdapter.java`
+- [ ] `gateway/kakao/KakaoPayClient.java`
+- [ ] `gateway/kakao/dto/`
+- [ ] 웹훅 수신 엔드포인트 (`POST /api/v1/webhooks/kakao`)
+
+### 나이스페이 (NicePay)
+- [ ] `gateway/nice/NicePayAdapter.java`
+- [ ] `gateway/nice/NicePayClient.java`
+- [ ] `gateway/nice/dto/`
+- [ ] 웹훅 수신 엔드포인트 (`POST /api/v1/webhooks/nice`)
+
+### 네이버페이 (NaverPay)
+- [ ] `gateway/naver/NaverPayAdapter.java`
+- [ ] `gateway/naver/NaverPayClient.java`
+- [ ] `gateway/naver/dto/`
+- [ ] 웹훅 수신 엔드포인트 (`POST /api/v1/webhooks/naver`)
+
+### 페이코 (PAYCO)
+- [ ] `gateway/payco/PaycoAdapter.java`
+- [ ] `gateway/payco/PaycoClient.java`
+- [ ] `gateway/payco/dto/`
+- [ ] 웹훅 수신 엔드포인트 (`POST /api/v1/webhooks/payco`)

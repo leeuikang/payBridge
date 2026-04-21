@@ -57,25 +57,25 @@ DB 연결 및 JPA 설정. 엔티티 작성 후 바로 진행.
 
 ---
 
-## 5단계 — 서비스 (`service/`)
+## 5단계 — 서비스 (`service/`) ✅
 
 핵심 비즈니스 로직 구현.
 
-- [ ] `service/UserService.java`
-- [ ] `service/OrderService.java`
-- [ ] `service/PaymentService.java`
-- [ ] `service/PaymentMethodService.java`
+- [x] `service/UserService.java`
+- [x] `service/OrderService.java`
+- [x] `service/PaymentService.java`
+- [x] `service/PaymentMethodService.java`
 
 ---
 
-## 6단계 — 컨트롤러 (`controller/`)
+## 6단계 — 컨트롤러 (`controller/`) ✅
 
 서비스 완성 후 REST 엔드포인트 노출.
 
-- [ ] `controller/UserController.java`
-- [ ] `controller/OrderController.java`
-- [ ] `controller/PaymentController.java`
-- [ ] `controller/PaymentMethodController.java`
+- [x] `controller/UserController.java`
+- [x] `controller/OrderController.java`
+- [x] `controller/PaymentController.java`
+- [x] `controller/PaymentMethodController.java`
 
 ---
 

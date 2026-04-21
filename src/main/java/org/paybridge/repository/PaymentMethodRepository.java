@@ -10,5 +10,5 @@ public interface PaymentMethodRepository extends JpaRepository<PaymentMethod, Lo
 
     List<PaymentMethod> findByUserId(Long userId);
 
-    Optional<PaymentMethod> findByUserIdAndIsDefault(Long userId, boolean isDefault);
+    Optional<PaymentMethod> findByUserIdAndIsDefault(Long userId, Boolean isDefault);
 }

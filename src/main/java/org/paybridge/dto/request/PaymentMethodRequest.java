@@ -1,5 +1,6 @@
 package org.paybridge.dto.request;
 
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -12,7 +13,9 @@ import org.paybridge.domain.constant.PaymentMethodType;
 @AllArgsConstructor
 public class PaymentMethodRequest {
 
+    @NotNull
     private PaymentMethodType type;
+
     private String cardNumber;
     private String bankCode;
     private String accountNumber;

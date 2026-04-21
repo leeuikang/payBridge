@@ -52,6 +52,14 @@ public class PaymentMethod {
     @Column(nullable = false)
     private Boolean isDefault;
 
+    public void markAsDefault() {
+        this.isDefault = true;
+    }
+
+    public void unmarkAsDefault() {
+        this.isDefault = false;
+    }
+
     @CreatedDate
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;

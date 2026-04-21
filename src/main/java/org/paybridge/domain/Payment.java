@@ -54,6 +54,23 @@ public class Payment {
 
     private LocalDateTime paidAt;
 
+    public void complete() {
+        this.status = PaymentStatus.COMPLETED;
+        this.paidAt = LocalDateTime.now();
+    }
+
+    public void fail() {
+        this.status = PaymentStatus.FAILED;
+    }
+
+    public void cancel() {
+        this.status = PaymentStatus.CANCELLED;
+    }
+
+    public void requestRefund() {
+        this.status = PaymentStatus.REFUND_REQUESTED;
+    }
+
     @CreatedDate
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;

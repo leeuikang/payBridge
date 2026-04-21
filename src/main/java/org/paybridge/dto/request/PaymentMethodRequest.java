@@ -16,5 +16,5 @@ public class PaymentMethodRequest {
     private String cardNumber;
     private String bankCode;
     private String accountNumber;
-    private boolean isDefault;
+    private Boolean isDefault;
 }

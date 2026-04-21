@@ -55,11 +55,27 @@ public class Order {
     private String shippingAddress;
 
     @Builder.Default
-    @OneToMany(mappedBy = "order")
+    @OneToMany(mappedBy = "order", fetch = FetchType.LAZY)
     private List<OrderItem> orderItems = new ArrayList<>();
 
-    @OneToOne(mappedBy = "order")
+    @OneToOne(mappedBy = "order", fetch = FetchType.LAZY)
     private Payment payment;
+
+    public void confirm() {
+        this.status = OrderStatus.CONFIRMED;
+    }
+
+    public void cancel() {
+        this.status = OrderStatus.CANCELLED;
+    }
+
+    public void startShipping() {
+        this.status = OrderStatus.SHIPPING;
+    }
+
+    public void complete() {
+        this.status = OrderStatus.DELIVERED;
+    }
 
     @CreatedDate
     @Column(nullable = false, updatable = false)

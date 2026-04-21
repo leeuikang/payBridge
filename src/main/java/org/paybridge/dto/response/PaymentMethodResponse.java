@@ -11,5 +11,5 @@ public class PaymentMethodResponse {
     private Long paymentMethodId;
     private PaymentMethodType type;
     private String maskedNumber;
-    private boolean isDefault;
+    private Boolean isDefault;
 }

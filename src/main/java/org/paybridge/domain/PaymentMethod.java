@@ -50,7 +50,7 @@ public class PaymentMethod {
     private String bankCode;
 
     @Column(nullable = false)
-    private boolean isDefault;
+    private Boolean isDefault;
 
     @CreatedDate
     @Column(nullable = false, updatable = false)

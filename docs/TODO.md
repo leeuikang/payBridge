@@ -45,14 +45,15 @@ DB 연결 및 JPA 설정. 엔티티 작성 후 바로 진행.
 
 ---
 
-## 4단계 — 예외 처리 (`exception/`)
+## 4단계 — 예외 처리 (`exception/`) ✅
 
 서비스 작성 전에 예외 구조 확립.
 
-- [ ] `exception/PaymentException.java` — 커스텀 예외
-- [ ] `exception/OrderException.java`
-- [ ] `exception/ErrorResponse.java` — 에러 응답 DTO
-- [ ] `exception/GlobalExceptionHandler.java` — `@ControllerAdvice`
+- [x] `exception/ErrorCode.java` — 에러 코드 enum (HTTP 상태 + 메시지)
+- [x] `exception/BusinessException.java` — 커스텀 예외 (ErrorCode 기반, 필요 시 하위 예외 추가)
+- [x] `exception/ErrorDetail.java` — 에러 상세 DTO
+- [x] `exception/ErrorResponse.java` — 에러 응답 DTO
+- [x] `exception/GlobalExceptionHandler.java` — `@RestControllerAdvice`
 
 ---
 

@@ -32,6 +32,9 @@ public class User {
     @Column(nullable = false, length = 50)
     private String name;
 
+    @Column(nullable = false)
+    private String password;
+
     @Builder.Default
     @Column(nullable = false)
     private boolean active = true;

@@ -1,7 +1,6 @@
 package org.paybridge.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -9,16 +8,17 @@ import lombok.RequiredArgsConstructor;
 import org.paybridge.dto.request.OrderRequest;
 import org.paybridge.dto.response.ApiResponse;
 import org.paybridge.dto.response.OrderResponse;
+import org.paybridge.security.UserPrincipal;
 import org.paybridge.service.OrderService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -38,8 +38,10 @@ public class OrderController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "사용자를 찾을 수 없음")
     })
     @PostMapping
-    public ResponseEntity<ApiResponse<OrderResponse>> create(@Valid @RequestBody OrderRequest request) {
-        OrderResponse response = OrderResponse.from(orderService.create(request.getUserId(), request));
+    public ResponseEntity<ApiResponse<OrderResponse>> create(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @Valid @RequestBody OrderRequest request) {
+        OrderResponse response = OrderResponse.from(orderService.create(principal.getId(), request));
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(response));
     }
 
@@ -61,8 +63,8 @@ public class OrderController {
     })
     @GetMapping
     public ResponseEntity<ApiResponse<List<OrderResponse>>> findByUserId(
-            @Parameter(description = "사용자 ID", required = true) @RequestParam Long userId) {
-        List<OrderResponse> response = orderService.findByUserId(userId).stream()
+            @AuthenticationPrincipal UserPrincipal principal) {
+        List<OrderResponse> response = orderService.findByUserId(principal.getId()).stream()
                 .map(OrderResponse::from)
                 .toList();
         return ResponseEntity.ok(ApiResponse.ok(response));

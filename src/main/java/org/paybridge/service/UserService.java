@@ -6,6 +6,7 @@ import org.paybridge.dto.request.RegisterRequest;
 import org.paybridge.exception.BusinessException;
 import org.paybridge.exception.ErrorCode;
 import org.paybridge.repository.UserRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class UserService {
 
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
     @Transactional(readOnly = true)
     public User findById(Long userId) {
@@ -35,6 +37,7 @@ public class UserService {
         return userRepository.save(User.builder()
                 .email(request.getEmail())
                 .name(request.getName())
+                .password(passwordEncoder.encode(request.getPassword()))
                 .build());
     }
 

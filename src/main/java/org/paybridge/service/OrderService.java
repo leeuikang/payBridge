@@ -1,0 +1,77 @@
+package org.paybridge.service;
+
+import lombok.RequiredArgsConstructor;
+import org.paybridge.domain.Order;
+import org.paybridge.domain.OrderItem;
+import org.paybridge.domain.User;
+import org.paybridge.domain.constant.OrderStatus;
+import org.paybridge.dto.request.OrderRequest;
+import org.paybridge.exception.BusinessException;
+import org.paybridge.exception.ErrorCode;
+import org.paybridge.repository.OrderRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class OrderService {
+
+    private final OrderRepository orderRepository;
+    private final UserService userService;
+
+    @Transactional(readOnly = true)
+    public Order findById(Long orderId) {
+        return orderRepository.findById(orderId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Order> findByUserId(Long userId) {
+        return orderRepository.findByUserId(userId);
+    }
+
+    @Transactional
+    public Order create(Long userId, OrderRequest request) {
+        User user = userService.findById(userId);
+
+        int totalAmount = request.getItems().stream()
+                .mapToInt(item -> item.getQuantity() * item.getUnitPrice())
+                .sum();
+
+        Order order = Order.builder()
+                .user(user)
+                .status(OrderStatus.PENDING)
+                .totalAmount(totalAmount)
+                .shippingAddress(request.getShippingAddress())
+                .build();
+
+        request.getItems().stream()
+                .map(item -> OrderItem.builder()
+                        .order(order)
+                        .productId(item.getProductId())
+                        .quantity(item.getQuantity())
+                        .unitPrice(item.getUnitPrice())
+                        .subtotal(item.getQuantity() * item.getUnitPrice())
+                        .build())
+                .forEach(order::addItem);
+
+        return orderRepository.save(order);
+    }
+
+    @Transactional
+    public void confirm(Long orderId) {
+        Order order = findById(orderId);
+        order.confirm();
+    }
+
+    @Transactional
+    public void cancel(Long orderId) {
+        Order order = findById(orderId);
+        if (order.getStatus() == OrderStatus.CANCELLED) {
+            throw new BusinessException(ErrorCode.ORDER_ALREADY_CANCELLED);
+        }
+        order.cancel();
+    }
+}

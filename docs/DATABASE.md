@@ -1,0 +1,162 @@
+# 데이터베이스 설계
+
+## ERD
+
+```
+users
+ │
+ ├──< orders ──< order_items
+ │
+ └──< payment_methods
+          │
+          └──< payments >── orders
+```
+
+## 테이블 관계
+
+| 관계 | 설명 |
+|------|------|
+| `users` 1 : N `orders` | 한 유저가 여러 주문 |
+| `orders` 1 : N `order_items` | 한 주문에 여러 상품 |
+| `users` 1 : N `payment_methods` | 한 유저가 여러 결제수단 등록 |
+| `orders` 1 : 1 `payments` | 한 주문에 하나의 결제 |
+| `payment_methods` 1 : N `payments` | 한 결제수단으로 여러 결제 |
+
+---
+
+## 테이블 정의
+
+### users
+| 컬럼 | 타입 | 제약조건 | 설명 |
+|------|------|----------|------|
+| id | BIGINT | PK, AUTO_INCREMENT | 사용자 ID |
+| email | VARCHAR(100) | UNIQUE, NOT NULL | 이메일 |
+| name | VARCHAR(50) | NOT NULL | 이름 |
+| created_at | DATETIME | NOT NULL | 생성일시 |
+| updated_at | DATETIME | NOT NULL | 수정일시 |
+
+### orders
+| 컬럼 | 타입 | 제약조건 | 설명 |
+|------|------|----------|------|
+| id | BIGINT | PK, AUTO_INCREMENT | 주문 ID |
+| user_id | BIGINT | FK → users.id, NOT NULL | 주문자 |
+| status | VARCHAR(20) | NOT NULL | 주문 상태 (OrderStatus) |
+| total_amount | INT | NOT NULL | 총 결제금액 |
+| shipping_address | VARCHAR(200) | NOT NULL | 배송지 |
+| created_at | DATETIME | NOT NULL | 주문일시 |
+| updated_at | DATETIME | NOT NULL | 수정일시 |
+
+### order_items
+| 컬럼 | 타입 | 제약조건 | 설명 |
+|------|------|----------|------|
+| id | BIGINT | PK, AUTO_INCREMENT | 주문상품 ID |
+| order_id | BIGINT | FK → orders.id, NOT NULL | 주문 ID |
+| product_id | BIGINT | NOT NULL | 상품 ID |
+| quantity | INT | NOT NULL | 수량 |
+| unit_price | INT | NOT NULL | 단가 |
+| subtotal | INT | NOT NULL | 소계 (quantity × unit_price) |
+
+### payment_methods
+| 컬럼 | 타입 | 제약조건 | 설명 |
+|------|------|----------|------|
+| id | BIGINT | PK, AUTO_INCREMENT | 결제수단 ID |
+| user_id | BIGINT | FK → users.id, NOT NULL | 소유 유저 |
+| type | VARCHAR(20) | NOT NULL | 결제수단 타입 (PaymentMethodType) |
+| masked_number | VARCHAR(20) | | 마스킹된 카드/계좌번호 |
+| bank_code | VARCHAR(10) | | 은행 코드 (계좌이체/가상계좌) |
+| is_default | TINYINT(1) | NOT NULL, DEFAULT 0 | 기본 결제수단 여부 |
+| created_at | DATETIME | NOT NULL | 등록일시 |
+
+### payments
+| 컬럼 | 타입 | 제약조건 | 설명 |
+|------|------|----------|------|
+| id | BIGINT | PK, AUTO_INCREMENT | 결제 ID |
+| order_id | BIGINT | FK → orders.id, UNIQUE, NOT NULL | 주문 ID |
+| payment_method_id | BIGINT | FK → payment_methods.id, NOT NULL | 결제수단 |
+| amount | INT | NOT NULL | 결제금액 |
+| status | VARCHAR(20) | NOT NULL | 결제 상태 (PaymentStatus) |
+| paid_at | DATETIME | | 결제 완료일시 |
+| created_at | DATETIME | NOT NULL | 생성일시 |
+| updated_at | DATETIME | NOT NULL | 수정일시 |
+
+---
+
+## DDL
+
+```sql
+CREATE TABLE users (
+    id           BIGINT       NOT NULL AUTO_INCREMENT,
+    email        VARCHAR(100) NOT NULL,
+    name         VARCHAR(50)  NOT NULL,
+    created_at   DATETIME     NOT NULL,
+    updated_at   DATETIME     NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_users_email (email)
+);
+
+CREATE TABLE orders (
+    id               BIGINT       NOT NULL AUTO_INCREMENT,
+    user_id          BIGINT       NOT NULL,
+    status           VARCHAR(20)  NOT NULL,
+    total_amount     INT          NOT NULL,
+    shipping_address VARCHAR(200) NOT NULL,
+    created_at       DATETIME     NOT NULL,
+    updated_at       DATETIME     NOT NULL,
+    PRIMARY KEY (id),
+    FOREIGN KEY (user_id) REFERENCES users (id)
+);
+
+CREATE TABLE order_items (
+    id         BIGINT NOT NULL AUTO_INCREMENT,
+    order_id   BIGINT NOT NULL,
+    product_id BIGINT NOT NULL,
+    quantity   INT    NOT NULL,
+    unit_price INT    NOT NULL,
+    subtotal   INT    NOT NULL,
+    PRIMARY KEY (id),
+    FOREIGN KEY (order_id) REFERENCES orders (id)
+);
+
+CREATE TABLE payment_methods (
+    id            BIGINT      NOT NULL AUTO_INCREMENT,
+    user_id       BIGINT      NOT NULL,
+    type          VARCHAR(20) NOT NULL,
+    masked_number VARCHAR(20),
+    bank_code     VARCHAR(10),
+    is_default    TINYINT(1)  NOT NULL DEFAULT 0,
+    created_at    DATETIME    NOT NULL,
+    PRIMARY KEY (id),
+    FOREIGN KEY (user_id) REFERENCES users (id)
+);
+
+CREATE TABLE payments (
+    id                BIGINT      NOT NULL AUTO_INCREMENT,
+    order_id          BIGINT      NOT NULL,
+    payment_method_id BIGINT      NOT NULL,
+    amount            INT         NOT NULL,
+    status            VARCHAR(20) NOT NULL,
+    paid_at           DATETIME,
+    created_at        DATETIME    NOT NULL,
+    updated_at        DATETIME    NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_payments_order_id (order_id),
+    FOREIGN KEY (order_id)          REFERENCES orders (id),
+    FOREIGN KEY (payment_method_id) REFERENCES payment_methods (id)
+);
+```
+
+---
+
+## 로컬 개발 환경 (H2)
+
+`application-local.properties`에서 H2 인메모리 DB를 사용하고, `schema.sql`로 테이블 자동 생성.
+
+```properties
+spring.datasource.url=jdbc:h2:mem:paybridge;MODE=MySQL
+spring.datasource.driver-class-name=org.h2.Driver
+spring.h2.console.enabled=true
+spring.jpa.hibernate.ddl-auto=none
+spring.sql.init.mode=always
+```
+
+> `MODE=MySQL` 설정 시 위 DDL을 H2에서도 그대로 사용 가능.

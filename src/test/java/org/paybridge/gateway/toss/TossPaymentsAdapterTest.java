@@ -8,6 +8,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.paybridge.domain.Order;
 import org.paybridge.domain.Payment;
 import org.paybridge.domain.constant.OrderStatus;
+import org.paybridge.gateway.GatewayConstants;
 import org.paybridge.domain.constant.PaymentGatewayProvider;
 import org.paybridge.domain.constant.PaymentStatus;
 import org.paybridge.exception.BusinessException;
@@ -89,7 +90,7 @@ class TossPaymentsAdapterTest {
 
         // Assert
         assertThat(result.isSuccess()).isFalse();
-        assertThat(result.getErrorCode()).isEqualTo("GATEWAY_UNAVAILABLE");
+        assertThat(result.getErrorCode()).isEqualTo(GatewayConstants.GATEWAY_UNAVAILABLE);
     }
 
     @Test

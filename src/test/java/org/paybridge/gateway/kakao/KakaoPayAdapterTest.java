@@ -8,6 +8,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.paybridge.domain.Order;
 import org.paybridge.domain.Payment;
 import org.paybridge.domain.PaymentMethod;
+import org.paybridge.gateway.GatewayConstants;
 import org.paybridge.domain.User;
 import org.paybridge.domain.constant.OrderStatus;
 import org.paybridge.domain.constant.PaymentGatewayProvider;
@@ -102,7 +103,7 @@ class KakaoPayAdapterTest {
 
         // Assert
         assertThat(result.isSuccess()).isFalse();
-        assertThat(result.getErrorCode()).isEqualTo("GATEWAY_UNAVAILABLE");
+        assertThat(result.getErrorCode()).isEqualTo(GatewayConstants.GATEWAY_UNAVAILABLE);
     }
 
     @Test
@@ -158,7 +159,7 @@ class KakaoPayAdapterTest {
 
         // Assert
         assertThat(result.isSuccess()).isFalse();
-        assertThat(result.getErrorCode()).isEqualTo("GATEWAY_UNAVAILABLE");
+        assertThat(result.getErrorCode()).isEqualTo(GatewayConstants.GATEWAY_UNAVAILABLE);
     }
 
     @Test

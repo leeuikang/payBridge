@@ -5,6 +5,7 @@ import org.paybridge.domain.Payment;
 import org.paybridge.domain.constant.PaymentGatewayProvider;
 import org.paybridge.exception.BusinessException;
 import org.paybridge.exception.ErrorCode;
+import org.paybridge.gateway.GatewayConstants;
 import org.paybridge.gateway.PaymentGateway;
 import org.paybridge.gateway.PaymentGatewayResult;
 import org.paybridge.gateway.kakao.dto.KakaoCancelRequest;
@@ -16,8 +17,6 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class KakaoPayAdapter implements PaymentGateway {
-
-    private static final int DEFAULT_TAX_FREE_AMOUNT = 0;
 
     private final KakaoPayClient kakaoPayClient;
 
@@ -40,7 +39,7 @@ public class KakaoPayAdapter implements PaymentGateway {
         } catch (BusinessException e) {
             return PaymentGatewayResult.failure(e.getErrorCode().name(), e.getErrorCode().getMessage());
         } catch (Exception e) {
-            return PaymentGatewayResult.failure("GATEWAY_UNAVAILABLE", "결제 게이트웨이에 연결할 수 없습니다.");
+            return PaymentGatewayResult.failure(GatewayConstants.GATEWAY_UNAVAILABLE, "결제 게이트웨이에 연결할 수 없습니다.");
         }
     }
 
@@ -52,7 +51,7 @@ public class KakaoPayAdapter implements PaymentGateway {
             KakaoCancelRequest request = KakaoCancelRequest.builder()
                     .tid(tid)
                     .cancelAmount(payment.getAmount())
-                    .cancelTaxFreeAmount(DEFAULT_TAX_FREE_AMOUNT)
+                    .cancelTaxFreeAmount(GatewayConstants.DEFAULT_TAX_FREE_AMOUNT)
                     .build();
 
             KakaoCancelResponse response = kakaoPayClient.cancel(request);
@@ -60,7 +59,7 @@ public class KakaoPayAdapter implements PaymentGateway {
         } catch (BusinessException e) {
             return PaymentGatewayResult.failure(e.getErrorCode().name(), e.getErrorCode().getMessage());
         } catch (Exception e) {
-            return PaymentGatewayResult.failure("GATEWAY_UNAVAILABLE", "결제 게이트웨이에 연결할 수 없습니다.");
+            return PaymentGatewayResult.failure(GatewayConstants.GATEWAY_UNAVAILABLE, "결제 게이트웨이에 연결할 수 없습니다.");
         }
     }
 

@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.paybridge.domain.Payment;
 import org.paybridge.domain.constant.PaymentGatewayProvider;
 import org.paybridge.exception.BusinessException;
+import org.paybridge.gateway.GatewayConstants;
 import org.paybridge.gateway.PaymentGateway;
 import org.paybridge.gateway.PaymentGatewayResult;
 import org.paybridge.gateway.toss.dto.TossCancelRequest;
@@ -32,7 +33,7 @@ public class TossPaymentsAdapter implements PaymentGateway {
         } catch (BusinessException e) {
             return PaymentGatewayResult.failure(e.getErrorCode().name(), e.getErrorCode().getMessage());
         } catch (Exception e) {
-            return PaymentGatewayResult.failure("GATEWAY_UNAVAILABLE", "결제 게이트웨이에 연결할 수 없습니다.");
+            return PaymentGatewayResult.failure(GatewayConstants.GATEWAY_UNAVAILABLE, "결제 게이트웨이에 연결할 수 없습니다.");
         }
     }
 
@@ -40,7 +41,7 @@ public class TossPaymentsAdapter implements PaymentGateway {
     public PaymentGatewayResult cancel(Payment payment) {
         try {
             TossCancelRequest request = TossCancelRequest.builder()
-                    .cancelReason("사용자 요청 취소")
+                    .cancelReason(GatewayConstants.DEFAULT_CANCEL_REASON)
                     .build();
 
             TossCancelResponse response = tossPaymentsClient.cancel(
@@ -49,7 +50,7 @@ public class TossPaymentsAdapter implements PaymentGateway {
         } catch (BusinessException e) {
             return PaymentGatewayResult.failure(e.getErrorCode().name(), e.getErrorCode().getMessage());
         } catch (Exception e) {
-            return PaymentGatewayResult.failure("GATEWAY_UNAVAILABLE", "결제 게이트웨이에 연결할 수 없습니다.");
+            return PaymentGatewayResult.failure(GatewayConstants.GATEWAY_UNAVAILABLE, "결제 게이트웨이에 연결할 수 없습니다.");
         }
     }
 

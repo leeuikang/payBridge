@@ -143,11 +143,12 @@ class PaymentServiceTest {
         Order order = buildOrder(10000);
         Payment payment = Payment.builder()
                 .order(order)
+                .paymentMethod(buildPaymentMethod())
                 .amount(10000)
                 .status(PaymentStatus.PROCESSING)
                 .build();
 
-        given(paymentRepository.findById(1L)).willReturn(Optional.of(payment));
+        given(paymentRepository.findByIdWithPaymentMethod(1L)).willReturn(Optional.of(payment));
 
         // Act
         paymentService.cancel(1L);
@@ -166,7 +167,7 @@ class PaymentServiceTest {
                 .status(PaymentStatus.CANCELLED)
                 .build();
 
-        given(paymentRepository.findById(1L)).willReturn(Optional.of(payment));
+        given(paymentRepository.findByIdWithPaymentMethod(1L)).willReturn(Optional.of(payment));
 
         // Act & Assert
         assertThatThrownBy(() -> paymentService.cancel(1L))
@@ -185,7 +186,7 @@ class PaymentServiceTest {
                 .status(PaymentStatus.COMPLETED)
                 .build();
 
-        given(paymentRepository.findById(1L)).willReturn(Optional.of(payment));
+        given(paymentRepository.findByIdWithPaymentMethod(1L)).willReturn(Optional.of(payment));
 
         // Act & Assert
         assertThatThrownBy(() -> paymentService.cancel(1L))

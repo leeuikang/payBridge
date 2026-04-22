@@ -30,7 +30,7 @@ public class PaymentService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.PAYMENT_NOT_FOUND));
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = BusinessException.class)
     public Payment pay(PaymentRequest request) {
         Order order = orderService.findById(request.getOrderId());
 
@@ -66,13 +66,23 @@ public class PaymentService {
 
     @Transactional
     public void cancel(Long paymentId) {
-        Payment payment = findById(paymentId);
+        Payment payment = paymentRepository.findByIdWithPaymentMethod(paymentId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.PAYMENT_NOT_FOUND));
 
         if (payment.getStatus() == PaymentStatus.CANCELLED) {
             throw new BusinessException(ErrorCode.PAYMENT_ALREADY_CANCELLED);
         }
         if (payment.getStatus() == PaymentStatus.COMPLETED) {
             throw new BusinessException(ErrorCode.PAYMENT_ALREADY_COMPLETED);
+        }
+
+        if (payment.getGatewayPaymentKey() != null) {
+            PaymentGatewayResult result = paymentGatewayFactory
+                    .getGateway(payment.getPaymentMethod().getGatewayProvider())
+                    .cancel(payment);
+            if (!result.isSuccess()) {
+                throw new BusinessException(ErrorCode.PAYMENT_GATEWAY_ERROR);
+            }
         }
 
         payment.cancel();

@@ -7,6 +7,7 @@ import org.paybridge.gateway.toss.dto.TossCancelResponse;
 import org.paybridge.gateway.toss.dto.TossPaymentConfirmRequest;
 import org.paybridge.gateway.toss.dto.TossPaymentConfirmResponse;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -36,7 +37,7 @@ public class TossPaymentsClient {
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(request)
                 .retrieve()
-                .onStatus(status -> status.isError(), (req, res) -> {
+                .onStatus(HttpStatusCode::isError, (req, res) -> {
                     throw new BusinessException(ErrorCode.PAYMENT_GATEWAY_ERROR);
                 })
                 .body(TossPaymentConfirmResponse.class);
@@ -48,7 +49,7 @@ public class TossPaymentsClient {
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(request)
                 .retrieve()
-                .onStatus(status -> status.isError(), (req, res) -> {
+                .onStatus(HttpStatusCode::isError, (req, res) -> {
                     throw new BusinessException(ErrorCode.PAYMENT_GATEWAY_ERROR);
                 })
                 .body(TossCancelResponse.class);

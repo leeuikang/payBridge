@@ -19,7 +19,7 @@ public class TossWebhookService {
 
     @Transactional
     public void handle(TossWebhookPayload payload) {
-        if (!"PAYMENT_STATUS_CHANGED".equals(payload.getEventType())) {
+        if (!TossWebhookPayload.EVENT_PAYMENT_STATUS_CHANGED.equals(payload.getEventType())) {
             return;
         }
 
@@ -28,13 +28,13 @@ public class TossWebhookService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.PAYMENT_NOT_FOUND));
 
         switch (payload.getData().getStatus()) {
-            case "DONE" -> {
+            case TossWebhookPayload.STATUS_DONE -> {
                 if (payment.getStatus() != PaymentStatus.COMPLETED) {
                     payment.complete();
                     orderService.confirm(orderId);
                 }
             }
-            case "CANCELED" -> {
+            case TossWebhookPayload.STATUS_CANCELED -> {
                 if (payment.getStatus() != PaymentStatus.CANCELLED) {
                     payment.cancel();
                     orderService.cancel(orderId);

@@ -31,6 +31,8 @@ public class TossPaymentsAdapter implements PaymentGateway {
             return PaymentGatewayResult.success(response.getPaymentKey());
         } catch (BusinessException e) {
             return PaymentGatewayResult.failure(e.getErrorCode().name(), e.getErrorCode().getMessage());
+        } catch (Exception e) {
+            return PaymentGatewayResult.failure("GATEWAY_UNAVAILABLE", "결제 게이트웨이에 연결할 수 없습니다.");
         }
     }
 
@@ -46,6 +48,8 @@ public class TossPaymentsAdapter implements PaymentGateway {
             return PaymentGatewayResult.success(response.getPaymentKey());
         } catch (BusinessException e) {
             return PaymentGatewayResult.failure(e.getErrorCode().name(), e.getErrorCode().getMessage());
+        } catch (Exception e) {
+            return PaymentGatewayResult.failure("GATEWAY_UNAVAILABLE", "결제 게이트웨이에 연결할 수 없습니다.");
         }
     }
 

@@ -1,6 +1,6 @@
 package org.paybridge.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.paybridge.gateway.toss.dto.TossWebhookPayload;
 import org.paybridge.service.TossWebhookService;
@@ -23,8 +23,7 @@ import java.util.Base64;
 @RequiredArgsConstructor
 public class WebhookController {
 
-    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
-
+    private final ObjectMapper objectMapper;
     private final TossWebhookService tossWebhookService;
 
     @Value("${toss.api.webhook-secret-key:}")
@@ -41,7 +40,7 @@ public class WebhookController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
-        TossWebhookPayload payload = OBJECT_MAPPER.readValue(rawBody, TossWebhookPayload.class);
+        TossWebhookPayload payload = objectMapper.readValue(rawBody, TossWebhookPayload.class);
         tossWebhookService.handle(payload);
         return ResponseEntity.ok().build();
     }

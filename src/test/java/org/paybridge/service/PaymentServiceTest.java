@@ -9,11 +9,15 @@ import org.paybridge.domain.Order;
 import org.paybridge.domain.Payment;
 import org.paybridge.domain.PaymentMethod;
 import org.paybridge.domain.constant.OrderStatus;
+import org.paybridge.domain.constant.PaymentGatewayProvider;
 import org.paybridge.domain.constant.PaymentMethodType;
 import org.paybridge.domain.constant.PaymentStatus;
 import org.paybridge.dto.request.PaymentRequest;
 import org.paybridge.exception.BusinessException;
 import org.paybridge.exception.ErrorCode;
+import org.paybridge.gateway.PaymentGateway;
+import org.paybridge.gateway.PaymentGatewayFactory;
+import org.paybridge.gateway.PaymentGatewayResult;
 import org.paybridge.repository.PaymentMethodRepository;
 import org.paybridge.repository.PaymentRepository;
 
@@ -36,6 +40,12 @@ class PaymentServiceTest {
     @Mock
     private OrderService orderService;
 
+    @Mock
+    private PaymentGatewayFactory paymentGatewayFactory;
+
+    @Mock
+    private PaymentGateway paymentGateway;
+
     @InjectMocks
     private PaymentService paymentService;
 
@@ -50,6 +60,7 @@ class PaymentServiceTest {
     private PaymentMethod buildPaymentMethod() {
         return PaymentMethod.builder()
                 .type(PaymentMethodType.CARD)
+                .gatewayProvider(PaymentGatewayProvider.TOSS)
                 .maskedNumber("************1234")
                 .isDefault(true)
                 .build();
@@ -75,6 +86,8 @@ class PaymentServiceTest {
         given(orderService.findById(1L)).willReturn(order);
         given(paymentMethodRepository.findById(1L)).willReturn(Optional.of(paymentMethod));
         given(paymentRepository.save(any())).willReturn(savedPayment);
+        given(paymentGatewayFactory.getGateway(PaymentGatewayProvider.TOSS)).willReturn(paymentGateway);
+        given(paymentGateway.charge(any())).willReturn(PaymentGatewayResult.success("toss_key_123"));
 
         // Act
         Payment result = paymentService.pay(request);

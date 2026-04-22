@@ -131,10 +131,10 @@ DB 연결 및 JPA 설정. 엔티티 작성 후 바로 진행.
 - [x] `gateway/PaymentGatewayFactory.java` — PaymentGatewayProvider별 Adapter 선택
 
 ### 토스페이먼츠 (TossPayments)
-- [ ] `gateway/toss/TossPaymentsAdapter.java` — PaymentGateway 구현체
-- [ ] `gateway/toss/TossPaymentsClient.java` — REST API 호출
-- [ ] `gateway/toss/dto/` — 요청/응답 DTO
-- [ ] 웹훅 수신 엔드포인트 (`POST /api/v1/webhooks/toss`)
+- [x] `gateway/toss/TossPaymentsAdapter.java` — PaymentGateway 구현체
+- [x] `gateway/toss/TossPaymentsClient.java` — REST API 호출
+- [x] `gateway/toss/dto/` — 요청/응답 DTO
+- [x] 웹훅 수신 엔드포인트 (`POST /api/v1/webhooks/toss`)
 
 ### 카카오페이 (KakaoPay)
 - [ ] `gateway/kakao/KakaoPayAdapter.java`

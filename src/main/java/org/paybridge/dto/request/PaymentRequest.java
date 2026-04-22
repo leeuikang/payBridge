@@ -21,4 +21,6 @@ public class PaymentRequest {
 
     @Positive
     private int amount;
+
+    private String gatewayPaymentKey;
 }

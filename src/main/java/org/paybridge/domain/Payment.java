@@ -52,6 +52,9 @@ public class Payment {
     @Column(nullable = false, length = 20)
     private PaymentStatus status;
 
+    @Column(length = 200)
+    private String gatewayPaymentKey;
+
     private LocalDateTime paidAt;
 
     public void complete() {

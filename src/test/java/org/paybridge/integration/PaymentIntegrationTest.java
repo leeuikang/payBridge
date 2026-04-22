@@ -10,6 +10,8 @@ import org.paybridge.dto.request.PaymentMethodRequest;
 import org.paybridge.dto.request.PaymentRequest;
 import org.paybridge.domain.constant.PaymentGatewayProvider;
 import org.paybridge.domain.constant.PaymentMethodType;
+import org.paybridge.gateway.toss.TossPaymentsClient;
+import org.paybridge.gateway.toss.dto.TossPaymentConfirmResponse;
 import org.paybridge.repository.UserRepository;
 import org.paybridge.security.JwtTokenProvider;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,11 +19,15 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
 
 import java.util.List;
 
@@ -48,6 +54,9 @@ class PaymentIntegrationTest {
     @Autowired
     private JwtTokenProvider jwtTokenProvider;
 
+    @MockitoBean
+    private TossPaymentsClient tossPaymentsClient;
+
     private MockMvc mockMvc;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -65,6 +74,12 @@ class PaymentIntegrationTest {
                 .password(passwordEncoder.encode("password123"))
                 .build());
         token = jwtTokenProvider.generateAccessToken(testUser.getId());
+        given(tossPaymentsClient.confirm(any()))
+                .willReturn(TossPaymentConfirmResponse.builder()
+                        .paymentKey("toss_test_key")
+                        .status("DONE")
+                        .totalAmount(10000)
+                        .build());
     }
 
     private Long createPaymentMethod() throws Exception {

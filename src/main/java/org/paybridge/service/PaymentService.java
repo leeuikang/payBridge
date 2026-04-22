@@ -8,6 +8,8 @@ import org.paybridge.domain.constant.PaymentStatus;
 import org.paybridge.dto.request.PaymentRequest;
 import org.paybridge.exception.BusinessException;
 import org.paybridge.exception.ErrorCode;
+import org.paybridge.gateway.PaymentGatewayFactory;
+import org.paybridge.gateway.PaymentGatewayResult;
 import org.paybridge.repository.PaymentMethodRepository;
 import org.paybridge.repository.PaymentRepository;
 import org.springframework.stereotype.Service;
@@ -20,6 +22,7 @@ public class PaymentService {
     private final PaymentRepository paymentRepository;
     private final PaymentMethodRepository paymentMethodRepository;
     private final OrderService orderService;
+    private final PaymentGatewayFactory paymentGatewayFactory;
 
     @Transactional(readOnly = true)
     public Payment findById(Long paymentId) {
@@ -38,17 +41,27 @@ public class PaymentService {
         PaymentMethod paymentMethod = paymentMethodRepository.findById(request.getPaymentMethodId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.PAYMENT_METHOD_NOT_FOUND));
 
-        Payment payment = Payment.builder()
+        Payment payment = paymentRepository.save(Payment.builder()
                 .order(order)
                 .paymentMethod(paymentMethod)
                 .amount(request.getAmount())
+                .gatewayPaymentKey(request.getGatewayPaymentKey())
                 .status(PaymentStatus.PROCESSING)
-                .build();
+                .build());
 
-        payment.complete();
-        order.confirm();
+        PaymentGatewayResult result = paymentGatewayFactory
+                .getGateway(paymentMethod.getGatewayProvider())
+                .charge(payment);
 
-        return paymentRepository.save(payment);
+        if (result.isSuccess()) {
+            payment.complete();
+            order.confirm();
+        } else {
+            payment.fail();
+            throw new BusinessException(ErrorCode.PAYMENT_GATEWAY_ERROR);
+        }
+
+        return payment;
     }
 
     @Transactional

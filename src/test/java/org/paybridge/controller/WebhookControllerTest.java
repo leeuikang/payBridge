@@ -2,7 +2,11 @@ package org.paybridge.controller;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.paybridge.gateway.kakao.dto.KakaoPayWebhookPayload;
+import org.paybridge.gateway.nice.dto.NicePayWebhookPayload;
 import org.paybridge.gateway.toss.dto.TossWebhookPayload;
+import org.paybridge.service.KakaoPayWebhookService;
+import org.paybridge.service.NicePayWebhookService;
 import org.paybridge.service.TossWebhookService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -24,16 +28,30 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
-@TestPropertySource(properties = "toss.api.webhook-secret-key=test-webhook-secret")
+@TestPropertySource(properties = {
+        "toss.api.webhook-secret-key=test-webhook-secret",
+        "kakao.api.webhook-secret-key=test-kakao-secret",
+        "nice.api.webhook-secret-key=test-nice-secret",
+        "nice.api.client-id=test-client-id",
+        "nice.api.secret-key=test-secret-key"
+})
 class WebhookControllerTest {
 
-    private static final String WEBHOOK_SECRET = "test-webhook-secret";
+    private static final String TOSS_WEBHOOK_SECRET = "test-webhook-secret";
+    private static final String KAKAO_WEBHOOK_SECRET = "test-kakao-secret";
+    private static final String NICE_WEBHOOK_SECRET = "test-nice-secret";
 
     @Autowired
     private WebApplicationContext wac;
 
     @MockitoBean
     private TossWebhookService tossWebhookService;
+
+    @MockitoBean
+    private KakaoPayWebhookService kakaoPayWebhookService;
+
+    @MockitoBean
+    private NicePayWebhookService nicePayWebhookService;
 
     private MockMvc mockMvc;
 
@@ -42,13 +60,13 @@ class WebhookControllerTest {
         mockMvc = MockMvcBuilders.webAppContextSetup(wac).build();
     }
 
-    private String computeSignature(byte[] body) throws Exception {
+    private String computeSignature(String secret, byte[] body) throws Exception {
         Mac mac = Mac.getInstance("HmacSHA256");
-        mac.init(new SecretKeySpec(WEBHOOK_SECRET.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+        mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
         return Base64.getEncoder().encodeToString(mac.doFinal(body));
     }
 
-    private String buildPayload() {
+    private String buildTossPayload() {
         return """
                 {
                   "eventType": "PAYMENT_STATUS_CHANGED",
@@ -62,11 +80,36 @@ class WebhookControllerTest {
                 """;
     }
 
+    private String buildKakaoPayload() {
+        return """
+                {
+                  "cid": "TC0ONETIME",
+                  "tid": "T1234567890",
+                  "status": "SUCCESS_PAYMENT",
+                  "partner_order_id": "1",
+                  "partner_user_id": "1"
+                }
+                """;
+    }
+
+    private String buildNicePayload() {
+        return """
+                {
+                  "resultCode": "0000",
+                  "resultMsg": "정상 처리되었습니다.",
+                  "tid": "nicepay_tid_123",
+                  "orderId": "1",
+                  "amount": 10000,
+                  "status": "paid"
+                }
+                """;
+    }
+
     @Test
     void handleToss_유효한_서명이면_200을_반환한다() throws Exception {
         // Arrange
-        String body = buildPayload();
-        String signature = computeSignature(body.getBytes(StandardCharsets.UTF_8));
+        String body = buildTossPayload();
+        String signature = computeSignature(TOSS_WEBHOOK_SECRET, body.getBytes(StandardCharsets.UTF_8));
         willDoNothing().given(tossWebhookService).handle(any(TossWebhookPayload.class));
 
         // Act & Assert
@@ -80,12 +123,68 @@ class WebhookControllerTest {
     @Test
     void handleToss_유효하지_않은_서명이면_401을_반환한다() throws Exception {
         // Arrange
-        String body = buildPayload();
+        String body = buildTossPayload();
 
         // Act & Assert
         mockMvc.perform(post("/api/v1/webhooks/toss")
                         .contentType(MediaType.APPLICATION_JSON)
                         .header("TossPayments-Signature", "invalid-signature")
+                        .content(body))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void handleKakao_유효한_서명이면_200을_반환한다() throws Exception {
+        // Arrange
+        String body = buildKakaoPayload();
+        String signature = computeSignature(KAKAO_WEBHOOK_SECRET, body.getBytes(StandardCharsets.UTF_8));
+        willDoNothing().given(kakaoPayWebhookService).handle(any(KakaoPayWebhookPayload.class));
+
+        // Act & Assert
+        mockMvc.perform(post("/api/v1/webhooks/kakao")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("Kakao-Signature", signature)
+                        .content(body))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void handleKakao_유효하지_않은_서명이면_401을_반환한다() throws Exception {
+        // Arrange
+        String body = buildKakaoPayload();
+
+        // Act & Assert
+        mockMvc.perform(post("/api/v1/webhooks/kakao")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("Kakao-Signature", "invalid-signature")
+                        .content(body))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void handleNice_유효한_서명이면_200을_반환한다() throws Exception {
+        // Arrange
+        String body = buildNicePayload();
+        String signature = computeSignature(NICE_WEBHOOK_SECRET, body.getBytes(StandardCharsets.UTF_8));
+        willDoNothing().given(nicePayWebhookService).handle(any(NicePayWebhookPayload.class));
+
+        // Act & Assert
+        mockMvc.perform(post("/api/v1/webhooks/nice")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("Nice-Signature", signature)
+                        .content(body))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void handleNice_유효하지_않은_서명이면_401을_반환한다() throws Exception {
+        // Arrange
+        String body = buildNicePayload();
+
+        // Act & Assert
+        mockMvc.perform(post("/api/v1/webhooks/nice")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("Nice-Signature", "invalid-signature")
                         .content(body))
                 .andExpect(status().isUnauthorized());
     }

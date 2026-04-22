@@ -2,7 +2,11 @@ package org.paybridge.controller;
 
 import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import org.paybridge.gateway.kakao.dto.KakaoPayWebhookPayload;
+import org.paybridge.gateway.nice.dto.NicePayWebhookPayload;
 import org.paybridge.gateway.toss.dto.TossWebhookPayload;
+import org.paybridge.service.KakaoPayWebhookService;
+import org.paybridge.service.NicePayWebhookService;
 import org.paybridge.service.TossWebhookService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -25,9 +29,17 @@ public class WebhookController {
 
     private final ObjectMapper objectMapper;
     private final TossWebhookService tossWebhookService;
+    private final KakaoPayWebhookService kakaoPayWebhookService;
+    private final NicePayWebhookService nicePayWebhookService;
 
     @Value("${toss.api.webhook-secret-key:}")
     private String webhookSecretKey;
+
+    @Value("${kakao.api.webhook-secret-key:}")
+    private String kakaoWebhookSecretKey;
+
+    @Value("${nice.api.webhook-secret-key:}")
+    private String niceWebhookSecretKey;
 
     @PostMapping("/toss")
     public ResponseEntity<Void> handleToss(
@@ -36,7 +48,7 @@ public class WebhookController {
 
         byte[] rawBody = request.getInputStream().readAllBytes();
 
-        if (!webhookSecretKey.isBlank() && !verifySignature(signature, rawBody)) {
+        if (!webhookSecretKey.isBlank() && !verifySignature(webhookSecretKey, signature, rawBody)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
@@ -45,14 +57,45 @@ public class WebhookController {
         return ResponseEntity.ok().build();
     }
 
-    private boolean verifySignature(String signature, byte[] rawBody) {
+    @PostMapping("/kakao")
+    public ResponseEntity<Void> handleKakao(
+            @RequestHeader(value = "Kakao-Signature", required = false) String signature,
+            HttpServletRequest request) throws Exception {
+
+        byte[] rawBody = request.getInputStream().readAllBytes();
+
+        if (!kakaoWebhookSecretKey.isBlank() && !verifySignature(kakaoWebhookSecretKey, signature, rawBody)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        KakaoPayWebhookPayload payload = objectMapper.readValue(rawBody, KakaoPayWebhookPayload.class);
+        kakaoPayWebhookService.handle(payload);
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/nice")
+    public ResponseEntity<Void> handleNice(
+            @RequestHeader(value = "Nice-Signature", required = false) String signature,
+            HttpServletRequest request) throws Exception {
+
+        byte[] rawBody = request.getInputStream().readAllBytes();
+
+        if (!niceWebhookSecretKey.isBlank() && !verifySignature(niceWebhookSecretKey, signature, rawBody)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        NicePayWebhookPayload payload = objectMapper.readValue(rawBody, NicePayWebhookPayload.class);
+        nicePayWebhookService.handle(payload);
+        return ResponseEntity.ok().build();
+    }
+
+    private boolean verifySignature(String secretKey, String signature, byte[] rawBody) {
         if (signature == null) {
             return false;
         }
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
-            mac.init(new SecretKeySpec(
-                    webhookSecretKey.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            mac.init(new SecretKeySpec(secretKey.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
             String computed = Base64.getEncoder().encodeToString(mac.doFinal(rawBody));
             return computed.equals(signature);
         } catch (Exception e) {

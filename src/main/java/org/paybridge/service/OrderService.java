@@ -68,7 +68,7 @@ public class OrderService {
 
     @Transactional
     public void confirmByUser(Long userId, Long orderId) {
-        Order order = findById(orderId);
+        Order order = findByIdWithUser(orderId);
         verifyOwnership(order, userId);
         order.confirm();
     }
@@ -84,12 +84,17 @@ public class OrderService {
 
     @Transactional
     public void cancelByUser(Long userId, Long orderId) {
-        Order order = findById(orderId);
+        Order order = findByIdWithUser(orderId);
         verifyOwnership(order, userId);
         if (order.getStatus() == OrderStatus.CANCELLED) {
             throw new BusinessException(ErrorCode.ORDER_ALREADY_CANCELLED);
         }
         order.cancel();
+    }
+
+    private Order findByIdWithUser(Long orderId) {
+        return orderRepository.findByIdWithUser(orderId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
     }
 
     private void verifyOwnership(Order order, Long userId) {

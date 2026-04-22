@@ -53,20 +53,29 @@ public class PaymentMethodService {
 
     @Transactional
     public void setDefault(Long userId, Long paymentMethodId) {
+        PaymentMethod paymentMethod = findByIdWithUser(paymentMethodId);
+        if (!paymentMethod.getUser().getId().equals(userId)) {
+            throw new BusinessException(ErrorCode.ACCESS_DENIED);
+        }
+
         paymentMethodRepository.findByUserIdAndIsDefault(userId, true)
                 .ifPresent(PaymentMethod::unmarkAsDefault);
 
-        PaymentMethod paymentMethod = findById(paymentMethodId);
         paymentMethod.markAsDefault();
     }
 
     @Transactional
     public void delete(Long userId, Long paymentMethodId) {
-        PaymentMethod paymentMethod = findById(paymentMethodId);
+        PaymentMethod paymentMethod = findByIdWithUser(paymentMethodId);
         if (!paymentMethod.getUser().getId().equals(userId)) {
             throw new BusinessException(ErrorCode.ACCESS_DENIED);
         }
         paymentMethodRepository.delete(paymentMethod);
+    }
+
+    private PaymentMethod findByIdWithUser(Long paymentMethodId) {
+        return paymentMethodRepository.findByIdWithUser(paymentMethodId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.PAYMENT_METHOD_NOT_FOUND));
     }
 
     private String maskNumber(String number) {

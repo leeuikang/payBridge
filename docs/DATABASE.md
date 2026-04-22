@@ -78,6 +78,7 @@ users
 | payment_method_id | BIGINT | FK → payment_methods.id, NOT NULL | 결제수단 |
 | amount | INT | NOT NULL | 결제금액 |
 | status | VARCHAR(20) | NOT NULL | 결제 상태 (PaymentStatus) |
+| gateway_payment_key | VARCHAR(200) | | PG사에서 발급한 결제 키 (Toss: paymentKey) |
 | paid_at | DATETIME | | 결제 완료일시 |
 | created_at | DATETIME | NOT NULL | 생성일시 |
 | updated_at | DATETIME | NOT NULL | 수정일시 |
@@ -140,8 +141,9 @@ CREATE TABLE payments (
     order_id          BIGINT      NOT NULL,
     payment_method_id BIGINT      NOT NULL,
     amount            INT         NOT NULL,
-    status            VARCHAR(20) NOT NULL,
-    paid_at           DATETIME,
+    status                VARCHAR(20)  NOT NULL,
+    gateway_payment_key   VARCHAR(200),
+    paid_at               DATETIME,
     created_at        DATETIME    NOT NULL,
     updated_at        DATETIME    NOT NULL,
     PRIMARY KEY (id),

@@ -126,9 +126,9 @@ DB 연결 및 JPA 설정. 엔티티 작성 후 바로 진행.
 공통 인터페이스(`PaymentGateway`)를 정의하고 각 PG사는 Adapter 패턴으로 구현.
 
 ### 공통 구조
-- [ ] `gateway/PaymentGateway.java` — 공통 인터페이스 (charge, cancel)
-- [ ] `gateway/PaymentGatewayResult.java` — 공통 결과 DTO
-- [ ] `gateway/PaymentGatewayFactory.java` — PaymentMethodType별 Adapter 선택
+- [x] `gateway/PaymentGateway.java` — 공통 인터페이스 (charge, cancel, supports)
+- [x] `gateway/PaymentGatewayResult.java` — 공통 결과 DTO
+- [x] `gateway/PaymentGatewayFactory.java` — PaymentGatewayProvider별 Adapter 선택
 
 ### 토스페이먼츠 (TossPayments)
 - [ ] `gateway/toss/TossPaymentsAdapter.java` — PaymentGateway 구현체

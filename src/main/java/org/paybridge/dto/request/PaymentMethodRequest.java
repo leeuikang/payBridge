@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.paybridge.domain.constant.PaymentGatewayProvider;
 import org.paybridge.domain.constant.PaymentMethodType;
 
 @Getter
@@ -15,6 +16,9 @@ public class PaymentMethodRequest {
 
     @NotNull
     private PaymentMethodType type;
+
+    @NotNull
+    private PaymentGatewayProvider gatewayProvider;
 
     private String cardNumber;
     private String bankCode;

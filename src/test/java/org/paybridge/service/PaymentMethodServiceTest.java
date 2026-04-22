@@ -7,6 +7,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.paybridge.domain.PaymentMethod;
 import org.paybridge.domain.User;
+import org.paybridge.exception.ErrorCode;
+import org.paybridge.domain.constant.PaymentGatewayProvider;
 import org.paybridge.domain.constant.PaymentMethodType;
 import org.paybridge.dto.request.PaymentMethodRequest;
 import org.paybridge.exception.BusinessException;
@@ -41,6 +43,7 @@ class PaymentMethodServiceTest {
     private PaymentMethod buildPaymentMethod(Boolean isDefault) {
         return PaymentMethod.builder()
                 .type(PaymentMethodType.CARD)
+                .gatewayProvider(PaymentGatewayProvider.TOSS)
                 .maskedNumber("************1234")
                 .isDefault(isDefault)
                 .build();
@@ -78,6 +81,7 @@ class PaymentMethodServiceTest {
         PaymentMethod existingDefault = buildPaymentMethod(true);
         PaymentMethodRequest request = PaymentMethodRequest.builder()
                 .type(PaymentMethodType.CARD)
+                .gatewayProvider(PaymentGatewayProvider.TOSS)
                 .cardNumber("1234567890121234")
                 .isDefault(true)
                 .build();
@@ -102,11 +106,13 @@ class PaymentMethodServiceTest {
         User user = buildUser();
         PaymentMethodRequest request = PaymentMethodRequest.builder()
                 .type(PaymentMethodType.CARD)
+                .gatewayProvider(PaymentGatewayProvider.TOSS)
                 .cardNumber("1234567890121234")
                 .isDefault(false)
                 .build();
         PaymentMethod savedPaymentMethod = PaymentMethod.builder()
                 .type(PaymentMethodType.CARD)
+                .gatewayProvider(PaymentGatewayProvider.TOSS)
                 .maskedNumber("************1234")
                 .isDefault(false)
                 .build();
@@ -140,16 +146,53 @@ class PaymentMethodServiceTest {
     }
 
     @Test
-    void delete_결제수단이_삭제된다() {
+    void delete_소유자이면_결제수단이_삭제된다() {
         // Arrange
-        PaymentMethod paymentMethod = buildPaymentMethod(false);
+        User user = User.builder()
+                .id(1L)
+                .email("test@example.com")
+                .name("홍길동")
+                .password("encoded")
+                .build();
+        PaymentMethod paymentMethod = PaymentMethod.builder()
+                .type(PaymentMethodType.CARD)
+                .gatewayProvider(PaymentGatewayProvider.TOSS)
+                .maskedNumber("************1234")
+                .isDefault(false)
+                .user(user)
+                .build();
         given(paymentMethodRepository.findById(1L)).willReturn(Optional.of(paymentMethod));
 
         // Act
-        paymentMethodService.delete(1L);
+        paymentMethodService.delete(1L, 1L);
 
         // Assert
         then(paymentMethodRepository).should().delete(paymentMethod);
+    }
+
+    @Test
+    void delete_소유자가_아니면_예외가_발생한다() {
+        // Arrange
+        User owner = User.builder()
+                .id(2L)
+                .email("owner@example.com")
+                .name("소유자")
+                .password("encoded")
+                .build();
+        PaymentMethod paymentMethod = PaymentMethod.builder()
+                .type(PaymentMethodType.CARD)
+                .gatewayProvider(PaymentGatewayProvider.TOSS)
+                .maskedNumber("************1234")
+                .isDefault(false)
+                .user(owner)
+                .build();
+        given(paymentMethodRepository.findById(1L)).willReturn(Optional.of(paymentMethod));
+
+        // Act & Assert
+        assertThatThrownBy(() -> paymentMethodService.delete(1L, 1L))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.ACCESS_DENIED);
     }
 
     @Test

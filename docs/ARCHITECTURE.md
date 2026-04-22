@@ -75,6 +75,7 @@ org.paybridge
 │   ├── User.java                              # 회원 엔티티 (deactivate 도메인 메서드 포함)
 │   └── constant/
 │       ├── OrderStatus.java                   # 주문 상태 enum (PENDING→DELIVERED)
+│       ├── PaymentGatewayProvider.java        # PG사 구분 enum (TOSS·KAKAO·NICE·NAVER·PAYCO)
 │       ├── PaymentMethodType.java             # 결제수단 유형 enum (CARD·BANK_TRANSFER 등)
 │       └── PaymentStatus.java                 # 결제 상태 enum (PENDING→REFUNDED 등)
 ├── dto/
@@ -103,6 +104,15 @@ org.paybridge
 │   ├── JpaConfig.java                         # JPA Auditing 활성화
 │   ├── SecurityConfig.java                    # Security 필터 체인·URL 권한 설정
 │   └── SwaggerConfig.java                     # Swagger/OpenAPI 문서 설정
+├── gateway/
+│   ├── PaymentGateway.java                    # PG사 공통 인터페이스 (charge, cancel, supports)
+│   ├── PaymentGatewayFactory.java             # PaymentGatewayProvider별 Adapter 선택
+│   ├── PaymentGatewayResult.java             # PG사 응답 공통 DTO (success, gatewayTransactionId 등)
+│   ├── toss/                                  # 토스페이먼츠 Adapter (예정)
+│   ├── kakao/                                 # 카카오페이 Adapter (예정)
+│   ├── nice/                                  # 나이스페이 Adapter (예정)
+│   ├── naver/                                 # 네이버페이 Adapter (예정)
+│   └── payco/                                 # 페이코 Adapter (예정)
 └── exception/
     ├── BusinessException.java                 # 비즈니스 예외 기반 클래스 (ErrorCode 포함)
     ├── ErrorCode.java                         # 에러 코드 enum (HTTP 상태 + 메시지 매핑)

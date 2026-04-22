@@ -79,8 +79,10 @@ public class PaymentMethodController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "결제수단을 찾을 수 없음")
     })
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        paymentMethodService.delete(id);
+    public ResponseEntity<Void> delete(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable Long id) {
+        paymentMethodService.delete(principal.getId(), id);
         return ResponseEntity.noContent().build();
     }
 }

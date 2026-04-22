@@ -8,6 +8,7 @@ import org.paybridge.dto.request.OrderItemRequest;
 import org.paybridge.dto.request.OrderRequest;
 import org.paybridge.dto.request.PaymentMethodRequest;
 import org.paybridge.dto.request.PaymentRequest;
+import org.paybridge.domain.constant.PaymentGatewayProvider;
 import org.paybridge.domain.constant.PaymentMethodType;
 import org.paybridge.repository.UserRepository;
 import org.paybridge.security.JwtTokenProvider;
@@ -69,6 +70,7 @@ class PaymentIntegrationTest {
     private Long createPaymentMethod() throws Exception {
         PaymentMethodRequest request = PaymentMethodRequest.builder()
                 .type(PaymentMethodType.CARD)
+                .gatewayProvider(PaymentGatewayProvider.TOSS)
                 .cardNumber("1234567890121234")
                 .isDefault(true)
                 .build();
@@ -143,6 +145,7 @@ class PaymentIntegrationTest {
                         .content(objectMapper.writeValueAsString(
                                 PaymentMethodRequest.builder()
                                         .type(PaymentMethodType.CARD)
+                                        .gatewayProvider(PaymentGatewayProvider.TOSS)
                                         .cardNumber("1234567890121234")
                                         .isDefault(false)
                                         .build())))

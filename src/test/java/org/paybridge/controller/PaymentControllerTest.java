@@ -55,7 +55,7 @@ class PaymentControllerTest {
                 .apply(SecurityMockMvcConfigurers.springSecurity())
                 .build();
         principal = new UserPrincipal(1L, "test@example.com", "encoded",
-                List.of(new SimpleGrantedAuthority("ROLE_USER")));
+                List.of(new SimpleGrantedAuthority("ROLE_USER")), true);
     }
 
     private Payment buildPayment(PaymentStatus status) {

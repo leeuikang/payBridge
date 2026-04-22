@@ -56,7 +56,7 @@ class OrderControllerTest {
                 .apply(SecurityMockMvcConfigurers.springSecurity())
                 .build();
         principal = new UserPrincipal(1L, "test@example.com", "encoded",
-                List.of(new SimpleGrantedAuthority("ROLE_USER")));
+                List.of(new SimpleGrantedAuthority("ROLE_USER")), true);
     }
 
     private Order buildOrder(OrderStatus status) {
@@ -150,7 +150,7 @@ class OrderControllerTest {
     @Test
     void confirm_성공이면_200을반환한다() throws Exception {
         // Arrange
-        willDoNothing().given(orderService).confirm(1L);
+        willDoNothing().given(orderService).confirmByUser(1L, 1L);
 
         // Act & Assert
         mockMvc.perform(patch("/api/v1/orders/1/confirm")
@@ -162,7 +162,7 @@ class OrderControllerTest {
     @Test
     void cancel_성공이면_200을반환한다() throws Exception {
         // Arrange
-        willDoNothing().given(orderService).cancel(1L);
+        willDoNothing().given(orderService).cancelByUser(1L, 1L);
 
         // Act & Assert
         mockMvc.perform(patch("/api/v1/orders/1/cancel")
@@ -174,7 +174,7 @@ class OrderControllerTest {
     @Test
     void cancel_이미취소된주문이면_400을반환한다() throws Exception {
         // Arrange
-        willThrow(new BusinessException(ErrorCode.ORDER_ALREADY_CANCELLED)).given(orderService).cancel(1L);
+        willThrow(new BusinessException(ErrorCode.ORDER_ALREADY_CANCELLED)).given(orderService).cancelByUser(1L, 1L);
 
         // Act & Assert
         mockMvc.perform(patch("/api/v1/orders/1/cancel")

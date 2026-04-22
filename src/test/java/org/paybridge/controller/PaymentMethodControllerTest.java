@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.paybridge.domain.PaymentMethod;
+import org.paybridge.domain.constant.PaymentGatewayProvider;
 import org.paybridge.domain.constant.PaymentMethodType;
 import org.paybridge.dto.request.PaymentMethodRequest;
 import org.paybridge.exception.BusinessException;
@@ -55,12 +56,13 @@ class PaymentMethodControllerTest {
                 .apply(SecurityMockMvcConfigurers.springSecurity())
                 .build();
         principal = new UserPrincipal(1L, "test@example.com", "encoded",
-                List.of(new SimpleGrantedAuthority("ROLE_USER")));
+                List.of(new SimpleGrantedAuthority("ROLE_USER")), true);
     }
 
     private PaymentMethod buildPaymentMethod(Boolean isDefault) {
         return PaymentMethod.builder()
                 .type(PaymentMethodType.CARD)
+                .gatewayProvider(PaymentGatewayProvider.TOSS)
                 .maskedNumber("************1234")
                 .isDefault(isDefault)
                 .build();
@@ -71,6 +73,7 @@ class PaymentMethodControllerTest {
         // Arrange
         PaymentMethodRequest request = PaymentMethodRequest.builder()
                 .type(PaymentMethodType.CARD)
+                .gatewayProvider(PaymentGatewayProvider.TOSS)
                 .cardNumber("1234567890121234")
                 .isDefault(false)
                 .build();
@@ -92,6 +95,7 @@ class PaymentMethodControllerTest {
         // Arrange
         PaymentMethodRequest request = PaymentMethodRequest.builder()
                 .type(PaymentMethodType.CARD)
+                .gatewayProvider(PaymentGatewayProvider.TOSS)
                 .cardNumber("1234567890121234")
                 .isDefault(false)
                 .build();
@@ -146,7 +150,7 @@ class PaymentMethodControllerTest {
     @Test
     void delete_성공이면_204를반환한다() throws Exception {
         // Arrange
-        willDoNothing().given(paymentMethodService).delete(1L);
+        willDoNothing().given(paymentMethodService).delete(1L, 1L);
 
         // Act & Assert
         mockMvc.perform(delete("/api/v1/payment-methods/1")
@@ -158,7 +162,7 @@ class PaymentMethodControllerTest {
     void delete_존재하지않는결제수단이면_404를반환한다() throws Exception {
         // Arrange
         willThrow(new BusinessException(ErrorCode.PAYMENT_METHOD_NOT_FOUND))
-                .given(paymentMethodService).delete(999L);
+                .given(paymentMethodService).delete(1L, 999L);
 
         // Act & Assert
         mockMvc.perform(delete("/api/v1/payment-methods/999")

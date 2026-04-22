@@ -7,6 +7,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.paybridge.domain.Order;
 import org.paybridge.domain.User;
+import org.paybridge.exception.ErrorCode;
 import org.paybridge.domain.constant.OrderStatus;
 import org.paybridge.dto.request.OrderItemRequest;
 import org.paybridge.dto.request.OrderRequest;
@@ -122,5 +123,61 @@ class OrderServiceTest {
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.ORDER_ALREADY_CANCELLED);
+    }
+
+    @Test
+    void confirmByUser_소유자이면_CONFIRMED로_변경된다() {
+        // Arrange
+        User user = User.builder().id(1L).email("test@example.com").name("홍길동").password("encoded").build();
+        Order order = Order.builder().user(user).status(OrderStatus.PENDING).totalAmount(10000).shippingAddress("서울").build();
+        given(orderRepository.findById(1L)).willReturn(Optional.of(order));
+
+        // Act
+        orderService.confirmByUser(1L, 1L);
+
+        // Assert
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.CONFIRMED);
+    }
+
+    @Test
+    void confirmByUser_소유자가_아니면_예외가_발생한다() {
+        // Arrange
+        User user = User.builder().id(2L).email("other@example.com").name("타인").password("encoded").build();
+        Order order = Order.builder().user(user).status(OrderStatus.PENDING).totalAmount(10000).shippingAddress("서울").build();
+        given(orderRepository.findById(1L)).willReturn(Optional.of(order));
+
+        // Act & Assert
+        assertThatThrownBy(() -> orderService.confirmByUser(1L, 1L))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.ACCESS_DENIED);
+    }
+
+    @Test
+    void cancelByUser_소유자이면_CANCELLED로_변경된다() {
+        // Arrange
+        User user = User.builder().id(1L).email("test@example.com").name("홍길동").password("encoded").build();
+        Order order = Order.builder().user(user).status(OrderStatus.PENDING).totalAmount(10000).shippingAddress("서울").build();
+        given(orderRepository.findById(1L)).willReturn(Optional.of(order));
+
+        // Act
+        orderService.cancelByUser(1L, 1L);
+
+        // Assert
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELLED);
+    }
+
+    @Test
+    void cancelByUser_소유자가_아니면_예외가_발생한다() {
+        // Arrange
+        User user = User.builder().id(2L).email("other@example.com").name("타인").password("encoded").build();
+        Order order = Order.builder().user(user).status(OrderStatus.PENDING).totalAmount(10000).shippingAddress("서울").build();
+        given(orderRepository.findById(1L)).willReturn(Optional.of(order));
+
+        // Act & Assert
+        assertThatThrownBy(() -> orderService.cancelByUser(1L, 1L))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.ACCESS_DENIED);
     }
 }

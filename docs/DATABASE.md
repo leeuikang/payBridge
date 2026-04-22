@@ -32,6 +32,8 @@ users
 | id | BIGINT | PK, AUTO_INCREMENT | 사용자 ID |
 | email | VARCHAR(100) | UNIQUE, NOT NULL | 이메일 |
 | name | VARCHAR(50) | NOT NULL | 이름 |
+| password | VARCHAR(255) | NOT NULL | BCrypt 암호화 비밀번호 |
+| active | TINYINT(1) | NOT NULL, DEFAULT 1 | 활성화 여부 |
 | created_at | DATETIME | NOT NULL | 생성일시 |
 | updated_at | DATETIME | NOT NULL | 수정일시 |
 
@@ -62,6 +64,7 @@ users
 | id | BIGINT | PK, AUTO_INCREMENT | 결제수단 ID |
 | user_id | BIGINT | FK → users.id, NOT NULL | 소유 유저 |
 | type | VARCHAR(20) | NOT NULL | 결제수단 타입 (PaymentMethodType) |
+| gateway_provider | VARCHAR(20) | NOT NULL | PG사 구분 (PaymentGatewayProvider) |
 | masked_number | VARCHAR(20) | | 마스킹된 카드/계좌번호 |
 | bank_code | VARCHAR(10) | | 은행 코드 (계좌이체/가상계좌) |
 | is_default | TINYINT(1) | NOT NULL, DEFAULT 0 | 기본 결제수단 여부 |
@@ -88,6 +91,8 @@ CREATE TABLE users (
     id           BIGINT       NOT NULL AUTO_INCREMENT,
     email        VARCHAR(100) NOT NULL,
     name         VARCHAR(50)  NOT NULL,
+    password     VARCHAR(255) NOT NULL,
+    active       TINYINT(1)   NOT NULL DEFAULT 1,
     created_at   DATETIME     NOT NULL,
     updated_at   DATETIME     NOT NULL,
     PRIMARY KEY (id),
@@ -118,13 +123,14 @@ CREATE TABLE order_items (
 );
 
 CREATE TABLE payment_methods (
-    id            BIGINT      NOT NULL AUTO_INCREMENT,
-    user_id       BIGINT      NOT NULL,
-    type          VARCHAR(20) NOT NULL,
-    masked_number VARCHAR(20),
-    bank_code     VARCHAR(10),
-    is_default    TINYINT(1)  NOT NULL DEFAULT 0,
-    created_at    DATETIME    NOT NULL,
+    id               BIGINT      NOT NULL AUTO_INCREMENT,
+    user_id          BIGINT      NOT NULL,
+    type             VARCHAR(20) NOT NULL,
+    gateway_provider VARCHAR(20) NOT NULL,
+    masked_number    VARCHAR(20),
+    bank_code        VARCHAR(10),
+    is_default       TINYINT(1)  NOT NULL DEFAULT 0,
+    created_at       DATETIME    NOT NULL,
     PRIMARY KEY (id),
     FOREIGN KEY (user_id) REFERENCES users (id)
 );

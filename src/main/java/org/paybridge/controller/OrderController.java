@@ -76,8 +76,10 @@ public class OrderController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "주문을 찾을 수 없음")
     })
     @PatchMapping("/{id}/confirm")
-    public ResponseEntity<ApiResponse<Void>> confirm(@PathVariable Long id) {
-        orderService.confirm(id);
+    public ResponseEntity<ApiResponse<Void>> confirm(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable Long id) {
+        orderService.confirmByUser(principal.getId(), id);
         return ResponseEntity.ok(ApiResponse.ok(null));
     }
 
@@ -88,8 +90,10 @@ public class OrderController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "주문을 찾을 수 없음")
     })
     @PatchMapping("/{id}/cancel")
-    public ResponseEntity<ApiResponse<Void>> cancel(@PathVariable Long id) {
-        orderService.cancel(id);
+    public ResponseEntity<ApiResponse<Void>> cancel(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable Long id) {
+        orderService.cancelByUser(principal.getId(), id);
         return ResponseEntity.ok(ApiResponse.ok(null));
     }
 }

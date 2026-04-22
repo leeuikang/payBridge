@@ -44,6 +44,7 @@ public class PaymentMethodService {
         return paymentMethodRepository.save(PaymentMethod.builder()
                 .user(user)
                 .type(request.getType())
+                .gatewayProvider(request.getGatewayProvider())
                 .maskedNumber(request.getCardNumber() != null ? maskNumber(request.getCardNumber()) : null)
                 .bankCode(request.getBankCode())
                 .isDefault(isDefault)
@@ -60,8 +61,11 @@ public class PaymentMethodService {
     }
 
     @Transactional
-    public void delete(Long paymentMethodId) {
+    public void delete(Long userId, Long paymentMethodId) {
         PaymentMethod paymentMethod = findById(paymentMethodId);
+        if (!paymentMethod.getUser().getId().equals(userId)) {
+            throw new BusinessException(ErrorCode.ACCESS_DENIED);
+        }
         paymentMethodRepository.delete(paymentMethod);
     }
 

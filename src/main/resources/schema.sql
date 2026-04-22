@@ -36,9 +36,10 @@ CREATE TABLE IF NOT EXISTS order_items (
 CREATE TABLE IF NOT EXISTS payment_methods (
     id            BIGINT      NOT NULL AUTO_INCREMENT,
     user_id       BIGINT      NOT NULL,
-    type          VARCHAR(20) NOT NULL,
-    masked_number VARCHAR(20),
-    bank_code     VARCHAR(10),
+    type             VARCHAR(20) NOT NULL,
+    gateway_provider VARCHAR(20) NOT NULL,
+    masked_number    VARCHAR(20),
+    bank_code        VARCHAR(10),
     is_default    TINYINT(1)  NOT NULL DEFAULT 0,
     created_at    DATETIME    NOT NULL,
     PRIMARY KEY (id),

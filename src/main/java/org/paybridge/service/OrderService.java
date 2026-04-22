@@ -67,11 +67,34 @@ public class OrderService {
     }
 
     @Transactional
+    public void confirmByUser(Long userId, Long orderId) {
+        Order order = findById(orderId);
+        verifyOwnership(order, userId);
+        order.confirm();
+    }
+
+    @Transactional
     public void cancel(Long orderId) {
         Order order = findById(orderId);
         if (order.getStatus() == OrderStatus.CANCELLED) {
             throw new BusinessException(ErrorCode.ORDER_ALREADY_CANCELLED);
         }
         order.cancel();
+    }
+
+    @Transactional
+    public void cancelByUser(Long userId, Long orderId) {
+        Order order = findById(orderId);
+        verifyOwnership(order, userId);
+        if (order.getStatus() == OrderStatus.CANCELLED) {
+            throw new BusinessException(ErrorCode.ORDER_ALREADY_CANCELLED);
+        }
+        order.cancel();
+    }
+
+    private void verifyOwnership(Order order, Long userId) {
+        if (!order.getUser().getId().equals(userId)) {
+            throw new BusinessException(ErrorCode.ACCESS_DENIED);
+        }
     }
 }

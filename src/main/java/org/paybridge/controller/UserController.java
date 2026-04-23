@@ -8,9 +8,11 @@ import lombok.RequiredArgsConstructor;
 import org.paybridge.dto.request.RegisterRequest;
 import org.paybridge.dto.response.ApiResponse;
 import org.paybridge.dto.response.UserResponse;
+import org.paybridge.security.UserPrincipal;
 import org.paybridge.service.UserService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -45,8 +47,10 @@ public class UserController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "사용자를 찾을 수 없음")
     })
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<UserResponse>> findById(@PathVariable Long id) {
-        UserResponse response = UserResponse.from(userService.findById(id));
+    public ResponseEntity<ApiResponse<UserResponse>> findById(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable Long id) {
+        UserResponse response = UserResponse.from(userService.getProfile(principal.getId(), id));
         return ResponseEntity.ok(ApiResponse.ok(response));
     }
 
@@ -56,8 +60,10 @@ public class UserController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "사용자를 찾을 수 없음")
     })
     @PatchMapping("/{id}/deactivate")
-    public ResponseEntity<ApiResponse<Void>> deactivate(@PathVariable Long id) {
-        userService.deactivate(id);
+    public ResponseEntity<ApiResponse<Void>> deactivate(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable Long id) {
+        userService.deactivate(principal.getId(), id);
         return ResponseEntity.ok(ApiResponse.ok(null));
     }
 }

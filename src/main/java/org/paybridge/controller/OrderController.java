@@ -51,8 +51,10 @@ public class OrderController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "주문을 찾을 수 없음")
     })
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<OrderResponse>> findById(@PathVariable Long id) {
-        OrderResponse response = OrderResponse.from(orderService.findById(id));
+    public ResponseEntity<ApiResponse<OrderResponse>> findById(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable Long id) {
+        OrderResponse response = OrderResponse.from(orderService.findByIdWithOwnershipCheck(principal.getId(), id));
         return ResponseEntity.ok(ApiResponse.ok(response));
     }
 

@@ -6,21 +6,25 @@ import org.junit.jupiter.api.Test;
 import org.paybridge.dto.request.RegisterRequest;
 import org.paybridge.exception.BusinessException;
 import org.paybridge.exception.ErrorCode;
+import org.paybridge.security.UserPrincipal;
 import org.paybridge.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
-import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import java.util.List;
+
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willDoNothing;
 import static org.mockito.BDDMockito.willThrow;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -39,12 +43,15 @@ class UserControllerTest {
     private UserService userService;
 
     private MockMvc mockMvc;
+    private UserPrincipal principal;
 
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders.webAppContextSetup(wac)
                 .apply(SecurityMockMvcConfigurers.springSecurity())
                 .build();
+        principal = new UserPrincipal(1L, "test@example.com", "encoded",
+                List.of(new SimpleGrantedAuthority("ROLE_USER")), true);
     }
 
     @Test
@@ -109,10 +116,9 @@ class UserControllerTest {
     }
 
     @Test
-    @WithMockUser
     void findById_존재하는유저이면_200과유저정보를반환한다() throws Exception {
         // Arrange
-        given(userService.findById(1L)).willAnswer(inv ->
+        given(userService.getProfile(1L, 1L)).willAnswer(inv ->
                 org.paybridge.domain.User.builder()
                         .email("test@example.com")
                         .name("홍길동")
@@ -121,32 +127,33 @@ class UserControllerTest {
         );
 
         // Act & Assert
-        mockMvc.perform(get("/api/v1/users/1"))
+        mockMvc.perform(get("/api/v1/users/1")
+                        .with(user(principal)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.email").value("test@example.com"));
     }
 
     @Test
-    @WithMockUser
     void findById_존재하지않는유저이면_404를반환한다() throws Exception {
         // Arrange
-        given(userService.findById(999L)).willThrow(new BusinessException(ErrorCode.USER_NOT_FOUND));
+        given(userService.getProfile(1L, 999L)).willThrow(new BusinessException(ErrorCode.USER_NOT_FOUND));
 
         // Act & Assert
-        mockMvc.perform(get("/api/v1/users/999"))
+        mockMvc.perform(get("/api/v1/users/999")
+                        .with(user(principal)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.success").value(false));
     }
 
     @Test
-    @WithMockUser
     void deactivate_성공이면_200을반환한다() throws Exception {
         // Arrange
-        willDoNothing().given(userService).deactivate(1L);
+        willDoNothing().given(userService).deactivate(1L, 1L);
 
         // Act & Assert
-        mockMvc.perform(patch("/api/v1/users/1/deactivate"))
+        mockMvc.perform(patch("/api/v1/users/1/deactivate")
+                        .with(user(principal)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
     }

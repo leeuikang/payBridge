@@ -116,9 +116,40 @@ class UserServiceTest {
         given(userRepository.findById(1L)).willReturn(Optional.of(user));
 
         // Act
-        userService.deactivate(1L);
+        userService.deactivate(1L, 1L);
 
         // Assert
         assertThat(user.isActive()).isFalse();
+    }
+
+    @Test
+    void deactivate_다른_사용자를_비활성화하면_예외가_발생한다() {
+        // Act & Assert
+        assertThatThrownBy(() -> userService.deactivate(2L, 1L))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.ACCESS_DENIED);
+    }
+
+    @Test
+    void getProfile_본인_프로필_조회는_성공한다() {
+        // Arrange
+        User user = User.builder().email("test@example.com").name("홍길동").password("encoded").build();
+        given(userRepository.findById(1L)).willReturn(Optional.of(user));
+
+        // Act
+        User result = userService.getProfile(1L, 1L);
+
+        // Assert
+        assertThat(result.getEmail()).isEqualTo("test@example.com");
+    }
+
+    @Test
+    void getProfile_타인_프로필_조회는_예외가_발생한다() {
+        // Act & Assert
+        assertThatThrownBy(() -> userService.getProfile(2L, 1L))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.ACCESS_DENIED);
     }
 }

@@ -39,10 +39,9 @@ public class JwtTokenProvider {
         return buildToken(userId, refreshTokenExpiry);
     }
 
-    public boolean validateToken(String token) {
+    public void validateToken(String token) {
         try {
             parseClaims(token);
-            return true;
         } catch (ExpiredJwtException e) {
             throw new BusinessException(ErrorCode.EXPIRED_TOKEN);
         } catch (Exception e) {

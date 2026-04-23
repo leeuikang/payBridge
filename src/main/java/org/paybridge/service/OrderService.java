@@ -31,7 +31,7 @@ public class OrderService {
 
     @Transactional(readOnly = true)
     public List<Order> findByUserId(Long userId) {
-        return orderRepository.findByUserId(userId);
+        return orderRepository.findByUserIdWithItems(userId);
     }
 
     @Transactional
@@ -104,6 +104,14 @@ public class OrderService {
     public Order findByIdWithUser(Long orderId) {
         return orderRepository.findByIdWithUser(orderId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+    }
+
+    @Transactional(readOnly = true)
+    public Order findByIdWithOwnershipCheck(Long userId, Long orderId) {
+        Order order = orderRepository.findByIdWithDetails(orderId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+        verifyOwnership(order, userId);
+        return order;
     }
 
     private void verifyOwnership(Order order, Long userId) {

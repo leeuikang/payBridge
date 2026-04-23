@@ -110,7 +110,7 @@ class OrderControllerTest {
     @Test
     void findById_존재하는주문이면_200을반환한다() throws Exception {
         // Arrange
-        given(orderService.findById(1L)).willReturn(buildOrder(OrderStatus.PENDING));
+        given(orderService.findByIdWithOwnershipCheck(1L, 1L)).willReturn(buildOrder(OrderStatus.PENDING));
 
         // Act & Assert
         mockMvc.perform(get("/api/v1/orders/1")
@@ -123,7 +123,7 @@ class OrderControllerTest {
     @Test
     void findById_존재하지않는주문이면_404를반환한다() throws Exception {
         // Arrange
-        given(orderService.findById(999L)).willThrow(new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+        given(orderService.findByIdWithOwnershipCheck(1L, 999L)).willThrow(new BusinessException(ErrorCode.ORDER_NOT_FOUND));
 
         // Act & Assert
         mockMvc.perform(get("/api/v1/orders/999")

@@ -1,6 +1,7 @@
 package org.paybridge.gateway.payco;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.paybridge.domain.Payment;
 import org.paybridge.domain.constant.PaymentGatewayProvider;
 import org.paybridge.exception.BusinessException;
@@ -13,6 +14,7 @@ import org.paybridge.gateway.payco.dto.PaycoCancelRequest;
 import org.paybridge.gateway.payco.dto.PaycoCancelResponse;
 import org.springframework.stereotype.Component;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class PaycoAdapter implements PaymentGateway {
@@ -21,6 +23,7 @@ public class PaycoAdapter implements PaymentGateway {
 
     @Override
     public PaymentGatewayResult charge(Payment payment) {
+        log.debug("Charging via PAYCO paymentKey={} amount={}", payment.getGatewayPaymentKey(), payment.getAmount());
         try {
             PaycoApproveRequest request = PaycoApproveRequest.builder()
                     .orderNo(payment.getGatewayPaymentKey())
@@ -30,16 +33,20 @@ public class PaycoAdapter implements PaymentGateway {
                     .build();
 
             PaycoApproveResponse response = paycoClient.approve(request);
+            log.info("Charge successful via PAYCO transactionId={}", response.getPaySeqNo());
             return PaymentGatewayResult.success(response.getPaySeqNo());
         } catch (BusinessException e) {
+            log.warn("Charge failed via PAYCO errorCode={}", e.getErrorCode().name());
             return PaymentGatewayResult.failure(e.getErrorCode().name(), e.getErrorCode().getMessage());
         } catch (Exception e) {
+            log.warn("Charge unavailable via PAYCO", e);
             return PaymentGatewayResult.failure(GatewayConstants.GATEWAY_UNAVAILABLE, "결제 게이트웨이에 연결할 수 없습니다.");
         }
     }
 
     @Override
     public PaymentGatewayResult cancel(Payment payment) {
+        log.debug("Cancelling via PAYCO paymentKey={}", payment.getGatewayPaymentKey());
         try {
             PaycoCancelRequest request = PaycoCancelRequest.builder()
                     .orderNo(payment.getGatewayPaymentKey())
@@ -48,10 +55,13 @@ public class PaycoAdapter implements PaymentGateway {
                     .build();
 
             PaycoCancelResponse response = paycoClient.cancel(request);
+            log.info("Cancel successful via PAYCO transactionId={}", response.getCancelSeqNo());
             return PaymentGatewayResult.success(response.getCancelSeqNo());
         } catch (BusinessException e) {
+            log.warn("Cancel failed via PAYCO errorCode={}", e.getErrorCode().name());
             return PaymentGatewayResult.failure(e.getErrorCode().name(), e.getErrorCode().getMessage());
         } catch (Exception e) {
+            log.warn("Cancel unavailable via PAYCO", e);
             return PaymentGatewayResult.failure(GatewayConstants.GATEWAY_UNAVAILABLE, "결제 게이트웨이에 연결할 수 없습니다.");
         }
     }

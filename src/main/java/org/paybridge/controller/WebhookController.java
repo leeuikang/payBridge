@@ -2,6 +2,7 @@ package org.paybridge.controller;
 
 import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.paybridge.gateway.kakao.dto.KakaoPayWebhookPayload;
 import org.paybridge.gateway.naver.dto.NaverPayWebhookPayload;
 import org.paybridge.gateway.nice.dto.NicePayWebhookPayload;
@@ -26,6 +27,7 @@ import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/v1/webhooks")
 @RequiredArgsConstructor
@@ -61,6 +63,7 @@ public class WebhookController {
         byte[] rawBody = request.getInputStream().readAllBytes();
 
         if (!webhookSecretKey.isBlank() && !verifySignature(webhookSecretKey, signature, rawBody)) {
+            log.warn("Webhook signature verification failed provider=TOSS");
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
@@ -77,6 +80,7 @@ public class WebhookController {
         byte[] rawBody = request.getInputStream().readAllBytes();
 
         if (!kakaoWebhookSecretKey.isBlank() && !verifySignature(kakaoWebhookSecretKey, signature, rawBody)) {
+            log.warn("Webhook signature verification failed provider=KAKAO");
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
@@ -93,6 +97,7 @@ public class WebhookController {
         byte[] rawBody = request.getInputStream().readAllBytes();
 
         if (!niceWebhookSecretKey.isBlank() && !verifySignature(niceWebhookSecretKey, signature, rawBody)) {
+            log.warn("Webhook signature verification failed provider=NICE");
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
@@ -109,6 +114,7 @@ public class WebhookController {
         byte[] rawBody = request.getInputStream().readAllBytes();
 
         if (!naverWebhookSecretKey.isBlank() && !verifySignature(naverWebhookSecretKey, signature, rawBody)) {
+            log.warn("Webhook signature verification failed provider=NAVER");
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
@@ -125,6 +131,7 @@ public class WebhookController {
         byte[] rawBody = request.getInputStream().readAllBytes();
 
         if (!paycoWebhookSecretKey.isBlank() && !verifySignature(paycoWebhookSecretKey, signature, rawBody)) {
+            log.warn("Webhook signature verification failed provider=PAYCO");
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 

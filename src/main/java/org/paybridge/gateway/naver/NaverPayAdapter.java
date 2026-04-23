@@ -1,6 +1,7 @@
 package org.paybridge.gateway.naver;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.paybridge.domain.Payment;
 import org.paybridge.domain.constant.PaymentGatewayProvider;
 import org.paybridge.exception.BusinessException;
@@ -13,6 +14,7 @@ import org.paybridge.gateway.naver.dto.NaverPayCancelRequest;
 import org.paybridge.gateway.naver.dto.NaverPayCancelResponse;
 import org.springframework.stereotype.Component;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class NaverPayAdapter implements PaymentGateway {
@@ -21,6 +23,7 @@ public class NaverPayAdapter implements PaymentGateway {
 
     @Override
     public PaymentGatewayResult charge(Payment payment) {
+        log.debug("Charging via NAVER paymentKey={} amount={}", payment.getGatewayPaymentKey(), payment.getAmount());
         try {
             NaverPayApproveRequest request = NaverPayApproveRequest.builder()
                     .paymentId(payment.getGatewayPaymentKey())
@@ -32,16 +35,20 @@ public class NaverPayAdapter implements PaymentGateway {
                     .build();
 
             NaverPayApproveResponse response = naverPayClient.approve(request);
+            log.info("Charge successful via NAVER transactionId={}", response.getPayHistId());
             return PaymentGatewayResult.success(response.getPayHistId());
         } catch (BusinessException e) {
+            log.warn("Charge failed via NAVER errorCode={}", e.getErrorCode().name());
             return PaymentGatewayResult.failure(e.getErrorCode().name(), e.getErrorCode().getMessage());
         } catch (Exception e) {
+            log.warn("Charge unavailable via NAVER", e);
             return PaymentGatewayResult.failure(GatewayConstants.GATEWAY_UNAVAILABLE, "결제 게이트웨이에 연결할 수 없습니다.");
         }
     }
 
     @Override
     public PaymentGatewayResult cancel(Payment payment) {
+        log.debug("Cancelling via NAVER paymentKey={}", payment.getGatewayPaymentKey());
         try {
             NaverPayCancelRequest request = NaverPayCancelRequest.builder()
                     .paymentId(payment.getGatewayPaymentKey())
@@ -52,10 +59,13 @@ public class NaverPayAdapter implements PaymentGateway {
                     .build();
 
             NaverPayCancelResponse response = naverPayClient.cancel(request);
+            log.info("Cancel successful via NAVER transactionId={}", response.getCancelHistId());
             return PaymentGatewayResult.success(response.getCancelHistId());
         } catch (BusinessException e) {
+            log.warn("Cancel failed via NAVER errorCode={}", e.getErrorCode().name());
             return PaymentGatewayResult.failure(e.getErrorCode().name(), e.getErrorCode().getMessage());
         } catch (Exception e) {
+            log.warn("Cancel unavailable via NAVER", e);
             return PaymentGatewayResult.failure(GatewayConstants.GATEWAY_UNAVAILABLE, "결제 게이트웨이에 연결할 수 없습니다.");
         }
     }

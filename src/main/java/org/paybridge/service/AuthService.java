@@ -1,6 +1,7 @@
 package org.paybridge.service;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.paybridge.domain.User;
 import org.paybridge.dto.request.LoginRequest;
 import org.paybridge.dto.request.RefreshTokenRequest;
@@ -13,6 +14,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AuthService {
@@ -24,12 +26,17 @@ public class AuthService {
     @Transactional(readOnly = true)
     public TokenResponse login(LoginRequest request) {
         User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_CREDENTIALS));
+                .orElseThrow(() -> {
+                    log.warn("Login failed: user not found email={}", request.getEmail());
+                    return new BusinessException(ErrorCode.INVALID_CREDENTIALS);
+                });
 
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            log.warn("Login failed: wrong password email={}", request.getEmail());
             throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
         }
 
+        log.info("User authenticated userId={}", user.getId());
         return TokenResponse.builder()
                 .accessToken(jwtTokenProvider.generateAccessToken(user.getId()))
                 .refreshToken(jwtTokenProvider.generateRefreshToken(user.getId()))
@@ -41,6 +48,7 @@ public class AuthService {
         jwtTokenProvider.validateToken(request.getRefreshToken());
         Long userId = jwtTokenProvider.getUserIdFromToken(request.getRefreshToken());
 
+        log.info("Token refreshed userId={}", userId);
         return TokenResponse.builder()
                 .accessToken(jwtTokenProvider.generateAccessToken(userId))
                 .refreshToken(jwtTokenProvider.generateRefreshToken(userId))

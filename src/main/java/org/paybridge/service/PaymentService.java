@@ -1,6 +1,7 @@
 package org.paybridge.service;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.paybridge.domain.Order;
 import org.paybridge.domain.Payment;
 import org.paybridge.domain.PaymentMethod;
@@ -15,6 +16,7 @@ import org.paybridge.repository.PaymentRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PaymentService {
@@ -31,6 +33,8 @@ public class PaymentService {
 
     @Transactional(noRollbackFor = BusinessException.class)
     public Payment pay(Long userId, PaymentRequest request) {
+        log.info("Payment initiated orderId={} amount={} userId={}", request.getOrderId(), request.getAmount(), userId);
+
         Order order = orderService.findByIdWithUser(request.getOrderId());
 
         if (!order.getUser().getId().equals(userId)) {
@@ -63,8 +67,10 @@ public class PaymentService {
         if (result.isSuccess()) {
             payment.complete();
             order.confirm();
+            log.info("Payment completed paymentId={} orderId={}", payment.getId(), request.getOrderId());
         } else {
             payment.fail();
+            log.warn("Payment failed paymentId={} orderId={} errorCode={}", payment.getId(), request.getOrderId(), result.getErrorCode());
             throw new BusinessException(ErrorCode.PAYMENT_GATEWAY_ERROR);
         }
 
@@ -73,6 +79,7 @@ public class PaymentService {
 
     @Transactional
     public void cancel(Long userId, Long paymentId) {
+        log.info("Payment cancel requested paymentId={} userId={}", paymentId, userId);
         Payment payment = findByIdAndVerifyOwnership(userId, paymentId);
 
         if (payment.getStatus() == PaymentStatus.CANCELLED) {
@@ -93,6 +100,7 @@ public class PaymentService {
 
         payment.cancel();
         orderService.cancel(payment.getOrder().getId());
+        log.info("Payment cancelled paymentId={}", paymentId);
     }
 
     @Transactional
@@ -104,6 +112,7 @@ public class PaymentService {
         }
 
         payment.requestRefund();
+        log.info("Refund requested paymentId={} userId={}", paymentId, userId);
     }
 
     private Payment findByIdAndVerifyOwnership(Long userId, Long paymentId) {

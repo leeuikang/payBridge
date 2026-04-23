@@ -1,6 +1,7 @@
 package org.paybridge.service;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.paybridge.domain.Order;
 import org.paybridge.domain.OrderItem;
 import org.paybridge.domain.User;
@@ -14,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class OrderService {
@@ -57,13 +59,16 @@ public class OrderService {
                         .build())
                 .forEach(order::addItem);
 
-        return orderRepository.save(order);
+        Order saved = orderRepository.save(order);
+        log.info("Order created orderId={} userId={} totalAmount={}", saved.getId(), userId, totalAmount);
+        return saved;
     }
 
     @Transactional
     public void confirm(Long orderId) {
         Order order = findById(orderId);
         order.confirm();
+        log.info("Order confirmed orderId={}", orderId);
     }
 
     @Transactional
@@ -71,6 +76,7 @@ public class OrderService {
         Order order = findByIdWithUser(orderId);
         verifyOwnership(order, userId);
         order.confirm();
+        log.info("Order confirmed orderId={} userId={}", orderId, userId);
     }
 
     @Transactional
@@ -80,6 +86,7 @@ public class OrderService {
             throw new BusinessException(ErrorCode.ORDER_ALREADY_CANCELLED);
         }
         order.cancel();
+        log.info("Order cancelled orderId={}", orderId);
     }
 
     @Transactional
@@ -90,6 +97,7 @@ public class OrderService {
             throw new BusinessException(ErrorCode.ORDER_ALREADY_CANCELLED);
         }
         order.cancel();
+        log.info("Order cancelled orderId={} userId={}", orderId, userId);
     }
 
     @Transactional(readOnly = true)

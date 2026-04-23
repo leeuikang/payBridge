@@ -5,10 +5,12 @@ import lombok.RequiredArgsConstructor;
 import org.paybridge.gateway.kakao.dto.KakaoPayWebhookPayload;
 import org.paybridge.gateway.naver.dto.NaverPayWebhookPayload;
 import org.paybridge.gateway.nice.dto.NicePayWebhookPayload;
+import org.paybridge.gateway.payco.dto.PaycoWebhookPayload;
 import org.paybridge.gateway.toss.dto.TossWebhookPayload;
 import org.paybridge.service.KakaoPayWebhookService;
 import org.paybridge.service.NaverPayWebhookService;
 import org.paybridge.service.NicePayWebhookService;
+import org.paybridge.service.PaycoWebhookService;
 import org.paybridge.service.TossWebhookService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -34,6 +36,7 @@ public class WebhookController {
     private final KakaoPayWebhookService kakaoPayWebhookService;
     private final NicePayWebhookService nicePayWebhookService;
     private final NaverPayWebhookService naverPayWebhookService;
+    private final PaycoWebhookService paycoWebhookService;
 
     @Value("${toss.api.webhook-secret-key:}")
     private String webhookSecretKey;
@@ -46,6 +49,9 @@ public class WebhookController {
 
     @Value("${naver.api.webhook-secret-key:}")
     private String naverWebhookSecretKey;
+
+    @Value("${payco.api.webhook-secret-key:}")
+    private String paycoWebhookSecretKey;
 
     @PostMapping("/toss")
     public ResponseEntity<Void> handleToss(
@@ -108,6 +114,22 @@ public class WebhookController {
 
         NaverPayWebhookPayload payload = objectMapper.readValue(rawBody, NaverPayWebhookPayload.class);
         naverPayWebhookService.handle(payload);
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/payco")
+    public ResponseEntity<Void> handlePayco(
+            @RequestHeader(value = "Payco-Signature", required = false) String signature,
+            HttpServletRequest request) throws Exception {
+
+        byte[] rawBody = request.getInputStream().readAllBytes();
+
+        if (!paycoWebhookSecretKey.isBlank() && !verifySignature(paycoWebhookSecretKey, signature, rawBody)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        PaycoWebhookPayload payload = objectMapper.readValue(rawBody, PaycoWebhookPayload.class);
+        paycoWebhookService.handle(payload);
         return ResponseEntity.ok().build();
     }
 

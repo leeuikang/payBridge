@@ -1,6 +1,7 @@
 package org.paybridge.service;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.paybridge.domain.PaymentMethod;
 import org.paybridge.domain.User;
 import org.paybridge.dto.request.PaymentMethodRequest;
@@ -12,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PaymentMethodService {
@@ -41,7 +43,7 @@ public class PaymentMethodService {
                     .ifPresent(PaymentMethod::unmarkAsDefault);
         }
 
-        return paymentMethodRepository.save(PaymentMethod.builder()
+        PaymentMethod saved = paymentMethodRepository.save(PaymentMethod.builder()
                 .user(user)
                 .type(request.getType())
                 .gatewayProvider(request.getGatewayProvider())
@@ -49,6 +51,8 @@ public class PaymentMethodService {
                 .bankCode(request.getBankCode())
                 .isDefault(isDefault)
                 .build());
+        log.info("PaymentMethod registered paymentMethodId={} userId={} provider={}", saved.getId(), userId, request.getGatewayProvider());
+        return saved;
     }
 
     @Transactional
@@ -62,6 +66,7 @@ public class PaymentMethodService {
                 .ifPresent(PaymentMethod::unmarkAsDefault);
 
         paymentMethod.markAsDefault();
+        log.info("PaymentMethod set as default paymentMethodId={} userId={}", paymentMethodId, userId);
     }
 
     @Transactional
@@ -71,6 +76,7 @@ public class PaymentMethodService {
             throw new BusinessException(ErrorCode.ACCESS_DENIED);
         }
         paymentMethodRepository.delete(paymentMethod);
+        log.info("PaymentMethod deleted paymentMethodId={} userId={}", paymentMethodId, userId);
     }
 
     private PaymentMethod findByIdWithUser(Long paymentMethodId) {

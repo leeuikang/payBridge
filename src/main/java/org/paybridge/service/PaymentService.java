@@ -25,14 +25,17 @@ public class PaymentService {
     private final PaymentGatewayFactory paymentGatewayFactory;
 
     @Transactional(readOnly = true)
-    public Payment findById(Long paymentId) {
-        return paymentRepository.findById(paymentId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.PAYMENT_NOT_FOUND));
+    public Payment findById(Long userId, Long paymentId) {
+        return findByIdAndVerifyOwnership(userId, paymentId);
     }
 
     @Transactional(noRollbackFor = BusinessException.class)
-    public Payment pay(PaymentRequest request) {
-        Order order = orderService.findById(request.getOrderId());
+    public Payment pay(Long userId, PaymentRequest request) {
+        Order order = orderService.findByIdWithUser(request.getOrderId());
+
+        if (!order.getUser().getId().equals(userId)) {
+            throw new BusinessException(ErrorCode.ACCESS_DENIED);
+        }
 
         if (order.getTotalAmount() != request.getAmount()) {
             throw new BusinessException(ErrorCode.INVALID_PAYMENT_AMOUNT);
@@ -40,6 +43,10 @@ public class PaymentService {
 
         PaymentMethod paymentMethod = paymentMethodRepository.findById(request.getPaymentMethodId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.PAYMENT_METHOD_NOT_FOUND));
+
+        if (!paymentMethod.getUser().getId().equals(userId)) {
+            throw new BusinessException(ErrorCode.ACCESS_DENIED);
+        }
 
         Payment payment = paymentRepository.save(Payment.builder()
                 .order(order)
@@ -65,9 +72,8 @@ public class PaymentService {
     }
 
     @Transactional
-    public void cancel(Long paymentId) {
-        Payment payment = paymentRepository.findByIdWithPaymentMethod(paymentId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.PAYMENT_NOT_FOUND));
+    public void cancel(Long userId, Long paymentId) {
+        Payment payment = findByIdAndVerifyOwnership(userId, paymentId);
 
         if (payment.getStatus() == PaymentStatus.CANCELLED) {
             throw new BusinessException(ErrorCode.PAYMENT_ALREADY_CANCELLED);
@@ -90,13 +96,22 @@ public class PaymentService {
     }
 
     @Transactional
-    public void requestRefund(Long paymentId) {
-        Payment payment = findById(paymentId);
+    public void requestRefund(Long userId, Long paymentId) {
+        Payment payment = findByIdAndVerifyOwnership(userId, paymentId);
 
         if (payment.getStatus() != PaymentStatus.COMPLETED) {
             throw new BusinessException(ErrorCode.PAYMENT_REFUND_NOT_ALLOWED);
         }
 
         payment.requestRefund();
+    }
+
+    private Payment findByIdAndVerifyOwnership(Long userId, Long paymentId) {
+        Payment payment = paymentRepository.findByIdWithUser(paymentId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.PAYMENT_NOT_FOUND));
+        if (!payment.getPaymentMethod().getUser().getId().equals(userId)) {
+            throw new BusinessException(ErrorCode.ACCESS_DENIED);
+        }
+        return payment;
     }
 }

@@ -137,25 +137,25 @@ DB 연결 및 JPA 설정. 엔티티 작성 후 바로 진행.
 - [x] 웹훅 수신 엔드포인트 (`POST /api/v1/webhooks/toss`)
 
 ### 카카오페이 (KakaoPay)
-- [ ] `gateway/kakao/KakaoPayAdapter.java`
-- [ ] `gateway/kakao/KakaoPayClient.java`
-- [ ] `gateway/kakao/dto/`
-- [ ] 웹훅 수신 엔드포인트 (`POST /api/v1/webhooks/kakao`)
+- [x] `gateway/kakao/KakaoPayAdapter.java`
+- [x] `gateway/kakao/KakaoPayClient.java`
+- [x] `gateway/kakao/dto/`
+- [x] 웹훅 수신 엔드포인트 (`POST /api/v1/webhooks/kakao`)
 
 ### 나이스페이 (NicePay)
-- [ ] `gateway/nice/NicePayAdapter.java`
-- [ ] `gateway/nice/NicePayClient.java`
-- [ ] `gateway/nice/dto/`
-- [ ] 웹훅 수신 엔드포인트 (`POST /api/v1/webhooks/nice`)
+- [x] `gateway/nice/NicePayAdapter.java`
+- [x] `gateway/nice/NicePayClient.java`
+- [x] `gateway/nice/dto/`
+- [x] 웹훅 수신 엔드포인트 (`POST /api/v1/webhooks/nice`)
 
 ### 네이버페이 (NaverPay)
-- [ ] `gateway/naver/NaverPayAdapter.java`
-- [ ] `gateway/naver/NaverPayClient.java`
-- [ ] `gateway/naver/dto/`
-- [ ] 웹훅 수신 엔드포인트 (`POST /api/v1/webhooks/naver`)
+- [x] `gateway/naver/NaverPayAdapter.java`
+- [x] `gateway/naver/NaverPayClient.java`
+- [x] `gateway/naver/dto/`
+- [x] 웹훅 수신 엔드포인트 (`POST /api/v1/webhooks/naver`)
 
 ### 페이코 (PAYCO)
-- [ ] `gateway/payco/PaycoAdapter.java`
-- [ ] `gateway/payco/PaycoClient.java`
-- [ ] `gateway/payco/dto/`
-- [ ] 웹훅 수신 엔드포인트 (`POST /api/v1/webhooks/payco`)
+- [x] `gateway/payco/PaycoAdapter.java`
+- [x] `gateway/payco/PaycoClient.java`
+- [x] `gateway/payco/dto/`
+- [x] 웹훅 수신 엔드포인트 (`POST /api/v1/webhooks/payco`)

@@ -36,6 +36,7 @@ public class AuthService {
                 .build();
     }
 
+    @Transactional(readOnly = true)
     public TokenResponse refresh(RefreshTokenRequest request) {
         jwtTokenProvider.validateToken(request.getRefreshToken());
         Long userId = jwtTokenProvider.getUserIdFromToken(request.getRefreshToken());

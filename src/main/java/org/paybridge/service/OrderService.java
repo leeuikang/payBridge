@@ -92,7 +92,8 @@ public class OrderService {
         order.cancel();
     }
 
-    private Order findByIdWithUser(Long orderId) {
+    @Transactional(readOnly = true)
+    public Order findByIdWithUser(Long orderId) {
         return orderRepository.findByIdWithUser(orderId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
     }

@@ -23,7 +23,12 @@ public class TossWebhookService {
             return;
         }
 
-        Long orderId = Long.parseLong(payload.getData().getOrderId());
+        Long orderId;
+        try {
+            orderId = Long.parseLong(payload.getData().getOrderId());
+        } catch (NumberFormatException e) {
+            return;
+        }
         Payment payment = paymentRepository.findByOrderId(orderId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.PAYMENT_NOT_FOUND));
 

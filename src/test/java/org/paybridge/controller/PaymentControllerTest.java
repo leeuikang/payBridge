@@ -25,6 +25,7 @@ import org.springframework.web.context.WebApplicationContext;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willDoNothing;
 import static org.mockito.BDDMockito.willThrow;
@@ -79,7 +80,7 @@ class PaymentControllerTest {
                 .paymentMethodId(1L)
                 .amount(10000)
                 .build();
-        given(paymentService.pay(any())).willReturn(buildPayment(PaymentStatus.COMPLETED));
+        given(paymentService.pay(eq(1L), any())).willReturn(buildPayment(PaymentStatus.COMPLETED));
 
         // Act & Assert
         mockMvc.perform(post("/api/v1/payments")
@@ -99,7 +100,7 @@ class PaymentControllerTest {
                 .paymentMethodId(1L)
                 .amount(5000)
                 .build();
-        given(paymentService.pay(any())).willThrow(new BusinessException(ErrorCode.INVALID_PAYMENT_AMOUNT));
+        given(paymentService.pay(eq(1L), any())).willThrow(new BusinessException(ErrorCode.INVALID_PAYMENT_AMOUNT));
 
         // Act & Assert
         mockMvc.perform(post("/api/v1/payments")
@@ -129,7 +130,7 @@ class PaymentControllerTest {
     @Test
     void findById_존재하는결제면_200을반환한다() throws Exception {
         // Arrange
-        given(paymentService.findById(1L)).willReturn(buildPayment(PaymentStatus.COMPLETED));
+        given(paymentService.findById(1L, 1L)).willReturn(buildPayment(PaymentStatus.COMPLETED));
 
         // Act & Assert
         mockMvc.perform(get("/api/v1/payments/1")
@@ -142,7 +143,7 @@ class PaymentControllerTest {
     @Test
     void findById_존재하지않는결제면_404를반환한다() throws Exception {
         // Arrange
-        given(paymentService.findById(999L)).willThrow(new BusinessException(ErrorCode.PAYMENT_NOT_FOUND));
+        given(paymentService.findById(1L, 999L)).willThrow(new BusinessException(ErrorCode.PAYMENT_NOT_FOUND));
 
         // Act & Assert
         mockMvc.perform(get("/api/v1/payments/999")
@@ -154,7 +155,7 @@ class PaymentControllerTest {
     @Test
     void cancel_성공이면_200을반환한다() throws Exception {
         // Arrange
-        willDoNothing().given(paymentService).cancel(1L);
+        willDoNothing().given(paymentService).cancel(1L, 1L);
 
         // Act & Assert
         mockMvc.perform(patch("/api/v1/payments/1/cancel")
@@ -166,7 +167,7 @@ class PaymentControllerTest {
     @Test
     void cancel_이미완료된결제면_400을반환한다() throws Exception {
         // Arrange
-        willThrow(new BusinessException(ErrorCode.PAYMENT_ALREADY_COMPLETED)).given(paymentService).cancel(1L);
+        willThrow(new BusinessException(ErrorCode.PAYMENT_ALREADY_COMPLETED)).given(paymentService).cancel(1L, 1L);
 
         // Act & Assert
         mockMvc.perform(patch("/api/v1/payments/1/cancel")
@@ -178,7 +179,7 @@ class PaymentControllerTest {
     @Test
     void requestRefund_완료된결제면_200을반환한다() throws Exception {
         // Arrange
-        willDoNothing().given(paymentService).requestRefund(1L);
+        willDoNothing().given(paymentService).requestRefund(1L, 1L);
 
         // Act & Assert
         mockMvc.perform(patch("/api/v1/payments/1/refund")
@@ -190,7 +191,7 @@ class PaymentControllerTest {
     @Test
     void requestRefund_완료되지않은결제면_400을반환한다() throws Exception {
         // Arrange
-        willThrow(new BusinessException(ErrorCode.PAYMENT_REFUND_NOT_ALLOWED)).given(paymentService).requestRefund(1L);
+        willThrow(new BusinessException(ErrorCode.PAYMENT_REFUND_NOT_ALLOWED)).given(paymentService).requestRefund(1L, 1L);
 
         // Act & Assert
         mockMvc.perform(patch("/api/v1/payments/1/refund")

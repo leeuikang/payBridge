@@ -3,9 +3,11 @@ package org.paybridge.controller;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.paybridge.gateway.kakao.dto.KakaoPayWebhookPayload;
+import org.paybridge.gateway.naver.dto.NaverPayWebhookPayload;
 import org.paybridge.gateway.nice.dto.NicePayWebhookPayload;
 import org.paybridge.gateway.toss.dto.TossWebhookPayload;
 import org.paybridge.service.KakaoPayWebhookService;
+import org.paybridge.service.NaverPayWebhookService;
 import org.paybridge.service.NicePayWebhookService;
 import org.paybridge.service.TossWebhookService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,13 +35,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "kakao.api.webhook-secret-key=test-kakao-secret",
         "nice.api.webhook-secret-key=test-nice-secret",
         "nice.api.client-id=test-client-id",
-        "nice.api.secret-key=test-secret-key"
+        "nice.api.secret-key=test-secret-key",
+        "naver.api.webhook-secret-key=test-naver-secret",
+        "naver.api.client-id=test-naver-client-id",
+        "naver.api.client-secret=test-naver-client-secret"
 })
 class WebhookControllerTest {
 
     private static final String TOSS_WEBHOOK_SECRET = "test-webhook-secret";
     private static final String KAKAO_WEBHOOK_SECRET = "test-kakao-secret";
     private static final String NICE_WEBHOOK_SECRET = "test-nice-secret";
+    private static final String NAVER_WEBHOOK_SECRET = "test-naver-secret";
 
     @Autowired
     private WebApplicationContext wac;
@@ -52,6 +58,9 @@ class WebhookControllerTest {
 
     @MockitoBean
     private NicePayWebhookService nicePayWebhookService;
+
+    @MockitoBean
+    private NaverPayWebhookService naverPayWebhookService;
 
     private MockMvc mockMvc;
 
@@ -101,6 +110,17 @@ class WebhookControllerTest {
                   "orderId": "1",
                   "amount": 10000,
                   "status": "paid"
+                }
+                """;
+    }
+
+    private String buildNaverPayload() {
+        return """
+                {
+                  "paymentId": "naver_payment_id_123",
+                  "merchantPayKey": "1",
+                  "merchantUserKey": "1",
+                  "status": "PAYMENT_COMPLETED"
                 }
                 """;
     }
@@ -185,6 +205,34 @@ class WebhookControllerTest {
         mockMvc.perform(post("/api/v1/webhooks/nice")
                         .contentType(MediaType.APPLICATION_JSON)
                         .header("Nice-Signature", "invalid-signature")
+                        .content(body))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void handleNaver_유효한_서명이면_200을_반환한다() throws Exception {
+        // Arrange
+        String body = buildNaverPayload();
+        String signature = computeSignature(NAVER_WEBHOOK_SECRET, body.getBytes(StandardCharsets.UTF_8));
+        willDoNothing().given(naverPayWebhookService).handle(any(NaverPayWebhookPayload.class));
+
+        // Act & Assert
+        mockMvc.perform(post("/api/v1/webhooks/naver")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("Naver-Signature", signature)
+                        .content(body))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void handleNaver_유효하지_않은_서명이면_401을_반환한다() throws Exception {
+        // Arrange
+        String body = buildNaverPayload();
+
+        // Act & Assert
+        mockMvc.perform(post("/api/v1/webhooks/naver")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("Naver-Signature", "invalid-signature")
                         .content(body))
                 .andExpect(status().isUnauthorized());
     }

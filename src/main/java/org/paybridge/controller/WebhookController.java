@@ -3,9 +3,11 @@ package org.paybridge.controller;
 import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.paybridge.gateway.kakao.dto.KakaoPayWebhookPayload;
+import org.paybridge.gateway.naver.dto.NaverPayWebhookPayload;
 import org.paybridge.gateway.nice.dto.NicePayWebhookPayload;
 import org.paybridge.gateway.toss.dto.TossWebhookPayload;
 import org.paybridge.service.KakaoPayWebhookService;
+import org.paybridge.service.NaverPayWebhookService;
 import org.paybridge.service.NicePayWebhookService;
 import org.paybridge.service.TossWebhookService;
 import org.springframework.beans.factory.annotation.Value;
@@ -31,6 +33,7 @@ public class WebhookController {
     private final TossWebhookService tossWebhookService;
     private final KakaoPayWebhookService kakaoPayWebhookService;
     private final NicePayWebhookService nicePayWebhookService;
+    private final NaverPayWebhookService naverPayWebhookService;
 
     @Value("${toss.api.webhook-secret-key:}")
     private String webhookSecretKey;
@@ -40,6 +43,9 @@ public class WebhookController {
 
     @Value("${nice.api.webhook-secret-key:}")
     private String niceWebhookSecretKey;
+
+    @Value("${naver.api.webhook-secret-key:}")
+    private String naverWebhookSecretKey;
 
     @PostMapping("/toss")
     public ResponseEntity<Void> handleToss(
@@ -86,6 +92,22 @@ public class WebhookController {
 
         NicePayWebhookPayload payload = objectMapper.readValue(rawBody, NicePayWebhookPayload.class);
         nicePayWebhookService.handle(payload);
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/naver")
+    public ResponseEntity<Void> handleNaver(
+            @RequestHeader(value = "Naver-Signature", required = false) String signature,
+            HttpServletRequest request) throws Exception {
+
+        byte[] rawBody = request.getInputStream().readAllBytes();
+
+        if (!naverWebhookSecretKey.isBlank() && !verifySignature(naverWebhookSecretKey, signature, rawBody)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        NaverPayWebhookPayload payload = objectMapper.readValue(rawBody, NaverPayWebhookPayload.class);
+        naverPayWebhookService.handle(payload);
         return ResponseEntity.ok().build();
     }
 

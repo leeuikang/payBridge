@@ -17,4 +17,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     @Query("SELECT p FROM Payment p JOIN FETCH p.paymentMethod WHERE p.id = :id")
     Optional<Payment> findByIdWithPaymentMethod(@Param("id") Long id);
+
+    @Query("SELECT p FROM Payment p JOIN FETCH p.paymentMethod pm JOIN FETCH pm.user WHERE p.id = :id")
+    Optional<Payment> findByIdWithUser(@Param("id") Long id);
 }

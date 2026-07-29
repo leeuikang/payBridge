@@ -39,8 +39,7 @@ public class PaymentMethodService {
         boolean isDefault = Boolean.TRUE.equals(request.getIsDefault());
 
         if (isDefault) {
-            paymentMethodRepository.findByUserIdAndIsDefault(userId, true)
-                    .ifPresent(PaymentMethod::unmarkAsDefault);
+            paymentMethodRepository.clearDefaultByUserId(userId);
         }
 
         PaymentMethod saved = paymentMethodRepository.save(PaymentMethod.builder()
@@ -62,9 +61,7 @@ public class PaymentMethodService {
             throw new BusinessException(ErrorCode.ACCESS_DENIED);
         }
 
-        paymentMethodRepository.findByUserIdAndIsDefault(userId, true)
-                .ifPresent(PaymentMethod::unmarkAsDefault);
-
+        paymentMethodRepository.clearDefaultByUserId(userId);
         paymentMethod.markAsDefault();
         log.info("PaymentMethod set as default paymentMethodId={} userId={}", paymentMethodId, userId);
     }

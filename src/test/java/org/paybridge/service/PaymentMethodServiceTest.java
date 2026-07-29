@@ -77,7 +77,6 @@ class PaymentMethodServiceTest {
     void register_기본_결제수단으로_등록시_기존_기본이_해제된다() {
         // Arrange
         User user = buildUser();
-        PaymentMethod existingDefault = buildPaymentMethod(true);
         PaymentMethodRequest request = PaymentMethodRequest.builder()
                 .type(PaymentMethodType.CARD)
                 .gatewayProvider(PaymentGatewayProvider.TOSS)
@@ -87,15 +86,13 @@ class PaymentMethodServiceTest {
         PaymentMethod savedPaymentMethod = buildPaymentMethod(true);
 
         given(userService.findById(1L)).willReturn(user);
-        given(paymentMethodRepository.findByUserIdAndIsDefault(1L, true))
-                .willReturn(Optional.of(existingDefault));
         given(paymentMethodRepository.save(any())).willReturn(savedPaymentMethod);
 
         // Act
         paymentMethodService.register(1L, request);
 
         // Assert
-        assertThat(existingDefault.getIsDefault()).isFalse();
+        then(paymentMethodRepository).should().clearDefaultByUserId(1L);
         then(paymentMethodRepository).should().save(any());
     }
 
@@ -130,7 +127,6 @@ class PaymentMethodServiceTest {
     void setDefault_소유자이면_기존_기본이_해제되고_새_기본이_설정된다() {
         // Arrange
         User user = User.builder().id(1L).email("test@example.com").name("홍길동").password("encoded").build();
-        PaymentMethod existingDefault = buildPaymentMethod(true);
         PaymentMethod newDefault = PaymentMethod.builder()
                 .type(PaymentMethodType.CARD)
                 .gatewayProvider(PaymentGatewayProvider.TOSS)
@@ -140,14 +136,12 @@ class PaymentMethodServiceTest {
                 .build();
 
         given(paymentMethodRepository.findByIdWithUser(2L)).willReturn(Optional.of(newDefault));
-        given(paymentMethodRepository.findByUserIdAndIsDefault(1L, true))
-                .willReturn(Optional.of(existingDefault));
 
         // Act
         paymentMethodService.setDefault(1L, 2L);
 
         // Assert
-        assertThat(existingDefault.getIsDefault()).isFalse();
+        then(paymentMethodRepository).should().clearDefaultByUserId(1L);
         assertThat(newDefault.getIsDefault()).isTrue();
     }
 

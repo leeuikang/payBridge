@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import jakarta.annotation.PostConstruct;
 import jakarta.servlet.http.HttpServletRequest;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -54,6 +55,21 @@ public class WebhookController {
 
     @Value("${payco.api.webhook-secret-key:}")
     private String paycoWebhookSecretKey;
+
+    @PostConstruct
+    private void warnIfSecretKeysNotConfigured() {
+        warnIfBlank("TOSS", webhookSecretKey);
+        warnIfBlank("KAKAO", kakaoWebhookSecretKey);
+        warnIfBlank("NICE", niceWebhookSecretKey);
+        warnIfBlank("NAVER", naverWebhookSecretKey);
+        warnIfBlank("PAYCO", paycoWebhookSecretKey);
+    }
+
+    private void warnIfBlank(String provider, String key) {
+        if (key.isBlank()) {
+            log.warn("Webhook secret key not configured provider={} — signature verification skipped", provider);
+        }
+    }
 
     @PostMapping("/toss")
     public ResponseEntity<Void> handleToss(

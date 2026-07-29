@@ -2,6 +2,7 @@ package org.paybridge.repository;
 
 import org.paybridge.domain.PaymentMethod;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -12,7 +13,9 @@ public interface PaymentMethodRepository extends JpaRepository<PaymentMethod, Lo
 
     List<PaymentMethod> findByUserId(Long userId);
 
-    Optional<PaymentMethod> findByUserIdAndIsDefault(Long userId, Boolean isDefault);
+    @Modifying
+    @Query("UPDATE PaymentMethod pm SET pm.isDefault = false WHERE pm.user.id = :userId")
+    void clearDefaultByUserId(@Param("userId") Long userId);
 
     @Query("SELECT pm FROM PaymentMethod pm JOIN FETCH pm.user WHERE pm.id = :id")
     Optional<PaymentMethod> findByIdWithUser(@Param("id") Long id);

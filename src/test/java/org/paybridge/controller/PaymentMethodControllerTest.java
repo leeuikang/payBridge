@@ -148,14 +148,15 @@ class PaymentMethodControllerTest {
     }
 
     @Test
-    void delete_성공이면_204를반환한다() throws Exception {
+    void delete_성공이면_200을반환한다() throws Exception {
         // Arrange
         willDoNothing().given(paymentMethodService).delete(1L, 1L);
 
         // Act & Assert
         mockMvc.perform(delete("/api/v1/payment-methods/1")
                         .with(user(principal)))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
     }
 
     @Test

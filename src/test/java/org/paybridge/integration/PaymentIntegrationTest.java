@@ -193,7 +193,7 @@ class PaymentIntegrationTest {
         // Act
         mockMvc.perform(delete("/api/v1/payment-methods/" + pmId)
                         .header("Authorization", "Bearer " + token))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isOk());
 
         // Assert
         mockMvc.perform(get("/api/v1/payment-methods")

@@ -27,6 +27,7 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.function.Consumer;
 
 @Slf4j
 @RestController
@@ -75,84 +76,51 @@ public class WebhookController {
     public ResponseEntity<Void> handleToss(
             @RequestHeader(value = "TossPayments-Signature", required = false) String signature,
             HttpServletRequest request) throws Exception {
-
-        byte[] rawBody = request.getInputStream().readAllBytes();
-
-        if (!webhookSecretKey.isBlank() && !verifySignature(webhookSecretKey, signature, rawBody)) {
-            log.warn("Webhook signature verification failed provider=TOSS");
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        }
-
-        TossWebhookPayload payload = objectMapper.readValue(rawBody, TossWebhookPayload.class);
-        tossWebhookService.handle(payload);
-        return ResponseEntity.ok().build();
+        return handleWebhook("TOSS", webhookSecretKey, signature, request,
+                TossWebhookPayload.class, tossWebhookService::handle);
     }
 
     @PostMapping("/kakao")
     public ResponseEntity<Void> handleKakao(
             @RequestHeader(value = "Kakao-Signature", required = false) String signature,
             HttpServletRequest request) throws Exception {
-
-        byte[] rawBody = request.getInputStream().readAllBytes();
-
-        if (!kakaoWebhookSecretKey.isBlank() && !verifySignature(kakaoWebhookSecretKey, signature, rawBody)) {
-            log.warn("Webhook signature verification failed provider=KAKAO");
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        }
-
-        KakaoPayWebhookPayload payload = objectMapper.readValue(rawBody, KakaoPayWebhookPayload.class);
-        kakaoPayWebhookService.handle(payload);
-        return ResponseEntity.ok().build();
+        return handleWebhook("KAKAO", kakaoWebhookSecretKey, signature, request,
+                KakaoPayWebhookPayload.class, kakaoPayWebhookService::handle);
     }
 
     @PostMapping("/nice")
     public ResponseEntity<Void> handleNice(
             @RequestHeader(value = "Nice-Signature", required = false) String signature,
             HttpServletRequest request) throws Exception {
-
-        byte[] rawBody = request.getInputStream().readAllBytes();
-
-        if (!niceWebhookSecretKey.isBlank() && !verifySignature(niceWebhookSecretKey, signature, rawBody)) {
-            log.warn("Webhook signature verification failed provider=NICE");
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        }
-
-        NicePayWebhookPayload payload = objectMapper.readValue(rawBody, NicePayWebhookPayload.class);
-        nicePayWebhookService.handle(payload);
-        return ResponseEntity.ok().build();
+        return handleWebhook("NICE", niceWebhookSecretKey, signature, request,
+                NicePayWebhookPayload.class, nicePayWebhookService::handle);
     }
 
     @PostMapping("/naver")
     public ResponseEntity<Void> handleNaver(
             @RequestHeader(value = "Naver-Signature", required = false) String signature,
             HttpServletRequest request) throws Exception {
-
-        byte[] rawBody = request.getInputStream().readAllBytes();
-
-        if (!naverWebhookSecretKey.isBlank() && !verifySignature(naverWebhookSecretKey, signature, rawBody)) {
-            log.warn("Webhook signature verification failed provider=NAVER");
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        }
-
-        NaverPayWebhookPayload payload = objectMapper.readValue(rawBody, NaverPayWebhookPayload.class);
-        naverPayWebhookService.handle(payload);
-        return ResponseEntity.ok().build();
+        return handleWebhook("NAVER", naverWebhookSecretKey, signature, request,
+                NaverPayWebhookPayload.class, naverPayWebhookService::handle);
     }
 
     @PostMapping("/payco")
     public ResponseEntity<Void> handlePayco(
             @RequestHeader(value = "Payco-Signature", required = false) String signature,
             HttpServletRequest request) throws Exception {
+        return handleWebhook("PAYCO", paycoWebhookSecretKey, signature, request,
+                PaycoWebhookPayload.class, paycoWebhookService::handle);
+    }
 
+    private <T> ResponseEntity<Void> handleWebhook(
+            String provider, String secretKey, String signature,
+            HttpServletRequest request, Class<T> payloadType, Consumer<T> handler) throws Exception {
         byte[] rawBody = request.getInputStream().readAllBytes();
-
-        if (!paycoWebhookSecretKey.isBlank() && !verifySignature(paycoWebhookSecretKey, signature, rawBody)) {
-            log.warn("Webhook signature verification failed provider=PAYCO");
+        if (!secretKey.isBlank() && !verifySignature(secretKey, signature, rawBody)) {
+            log.warn("Webhook signature verification failed provider={}", provider);
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
-
-        PaycoWebhookPayload payload = objectMapper.readValue(rawBody, PaycoWebhookPayload.class);
-        paycoWebhookService.handle(payload);
+        handler.accept(objectMapper.readValue(rawBody, payloadType));
         return ResponseEntity.ok().build();
     }
 

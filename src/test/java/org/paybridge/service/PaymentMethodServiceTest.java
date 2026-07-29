@@ -217,6 +217,55 @@ class PaymentMethodServiceTest {
     }
 
     @Test
+    void register_CARD_타입에_카드번호_없으면_예외가_발생한다() {
+        // Arrange
+        PaymentMethodRequest request = PaymentMethodRequest.builder()
+                .type(PaymentMethodType.CARD)
+                .gatewayProvider(PaymentGatewayProvider.TOSS)
+                .isDefault(false)
+                .build();
+
+        // Act & Assert
+        assertThatThrownBy(() -> paymentMethodService.register(1L, request))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.INVALID_INPUT);
+    }
+
+    @Test
+    void register_BANK_TRANSFER_타입에_계좌정보_없으면_예외가_발생한다() {
+        // Arrange
+        PaymentMethodRequest request = PaymentMethodRequest.builder()
+                .type(PaymentMethodType.BANK_TRANSFER)
+                .gatewayProvider(PaymentGatewayProvider.TOSS)
+                .bankCode("004")
+                .isDefault(false)
+                .build();
+
+        // Act & Assert
+        assertThatThrownBy(() -> paymentMethodService.register(1L, request))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.INVALID_INPUT);
+    }
+
+    @Test
+    void register_VIRTUAL_ACCOUNT_타입에_은행코드_없으면_예외가_발생한다() {
+        // Arrange
+        PaymentMethodRequest request = PaymentMethodRequest.builder()
+                .type(PaymentMethodType.VIRTUAL_ACCOUNT)
+                .gatewayProvider(PaymentGatewayProvider.TOSS)
+                .isDefault(false)
+                .build();
+
+        // Act & Assert
+        assertThatThrownBy(() -> paymentMethodService.register(1L, request))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.INVALID_INPUT);
+    }
+
+    @Test
     void findAllByUserId_사용자의_결제수단_목록을_반환한다() {
         // Arrange
         List<PaymentMethod> paymentMethods = List.of(buildPaymentMethod(true), buildPaymentMethod(false));

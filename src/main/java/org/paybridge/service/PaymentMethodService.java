@@ -34,6 +34,7 @@ public class PaymentMethodService {
 
     @Transactional
     public PaymentMethod register(Long userId, PaymentMethodRequest request) {
+        validateTypeSpecificFields(request);
         User user = userService.findById(userId);
 
         boolean isDefault = Boolean.TRUE.equals(request.getIsDefault());
@@ -74,6 +75,28 @@ public class PaymentMethodService {
         }
         paymentMethodRepository.delete(paymentMethod);
         log.info("PaymentMethod deleted paymentMethodId={} userId={}", paymentMethodId, userId);
+    }
+
+    private void validateTypeSpecificFields(PaymentMethodRequest request) {
+        switch (request.getType()) {
+            case CARD -> {
+                if (request.getCardNumber() == null || request.getCardNumber().isBlank()) {
+                    throw new BusinessException(ErrorCode.INVALID_INPUT);
+                }
+            }
+            case BANK_TRANSFER -> {
+                if (request.getBankCode() == null || request.getBankCode().isBlank() ||
+                        request.getAccountNumber() == null || request.getAccountNumber().isBlank()) {
+                    throw new BusinessException(ErrorCode.INVALID_INPUT);
+                }
+            }
+            case VIRTUAL_ACCOUNT -> {
+                if (request.getBankCode() == null || request.getBankCode().isBlank()) {
+                    throw new BusinessException(ErrorCode.INVALID_INPUT);
+                }
+            }
+            default -> { }
+        }
     }
 
     private PaymentMethod findByIdWithUser(Long paymentMethodId) {

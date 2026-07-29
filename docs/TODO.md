@@ -161,6 +161,21 @@ DB 연결 및 JPA 설정. 엔티티 작성 후 바로 진행.
 
 ---
 
+## 11단계 — 보상 패턴 적용 ✅
+
+외부 PG API 호출과 DB 트랜잭션 분리, 오류 유형 구분.
+자세한 내용: [`docs/COMPENSATION.md`](COMPENSATION.md)
+
+- [x] `gateway/PaymentGatewayResult.java` — `transientError` 필드 추가, `transientFailure()` 팩토리 메서드
+- [x] 5개 PG사 어댑터 — `catch (Exception e)` → `transientFailure()` (타임아웃/연결 불가 구분)
+- [x] `exception/ErrorCode.java` — `PAYMENT_GATEWAY_TIMEOUT` (504) 추가
+- [x] `service/PaymentService.pay()` — `TransactionTemplate`으로 트랜잭션 분리 (Tx1: 저장, 외부: PG API, Tx2: 결과 반영)
+- [x] `service/PaymentService.cancel()` — `TransactionTemplate`으로 트랜잭션 분리 (PG 취소 후 즉시 DB 커밋)
+- [x] `service/PaymentServiceTest.java` — `PlatformTransactionManager` Mock 추가, 신규 테스트 2건 (게이트웨이 에러, 일시적 오류)
+- [x] `docs/COMPENSATION.md` — 보상 패턴 설계 문서 작성
+
+---
+
 ## 10단계 — 코드 검수 및 보안 강화 ✅
 
 전체 코드 검수 후 발견된 이슈 수정.

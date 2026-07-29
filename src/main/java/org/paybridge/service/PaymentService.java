@@ -14,7 +14,11 @@ import org.paybridge.gateway.PaymentGatewayResult;
 import org.paybridge.repository.PaymentMethodRepository;
 import org.paybridge.repository.PaymentRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.util.concurrent.atomic.AtomicReference;
 
 @Slf4j
 @Service
@@ -25,70 +29,101 @@ public class PaymentService {
     private final PaymentMethodRepository paymentMethodRepository;
     private final OrderService orderService;
     private final PaymentGatewayFactory paymentGatewayFactory;
+    private final PlatformTransactionManager transactionManager;
 
     @Transactional(readOnly = true)
     public Payment findById(Long userId, Long paymentId) {
         return findByIdAndVerifyOwnership(userId, paymentId);
     }
 
-    @Transactional(noRollbackFor = BusinessException.class)
+    /**
+     * 결제 처리. 트랜잭션을 두 단계로 분리해 PG API 호출 중 DB 커넥션을 점유하지 않음.
+     * docs/COMPENSATION.md 참고.
+     */
     public Payment pay(Long userId, PaymentRequest request) {
         log.info("Payment initiated orderId={} amount={} userId={}", request.getOrderId(), request.getAmount(), userId);
 
-        Order order = orderService.findByIdWithUser(request.getOrderId());
+        TransactionTemplate tx = new TransactionTemplate(transactionManager);
 
-        if (!order.getUser().getId().equals(userId)) {
-            throw new BusinessException(ErrorCode.ACCESS_DENIED);
-        }
+        // Tx1: 검증 및 PROCESSING 상태 저장 (PG API 호출 전 커밋 — DB 커넥션 미점유)
+        Payment payment = tx.execute(status -> {
+            Order order = orderService.findByIdWithUser(request.getOrderId());
+            if (!order.getUser().getId().equals(userId)) {
+                throw new BusinessException(ErrorCode.ACCESS_DENIED);
+            }
+            if (order.getTotalAmount() != request.getAmount()) {
+                throw new BusinessException(ErrorCode.INVALID_PAYMENT_AMOUNT);
+            }
+            PaymentMethod paymentMethod = paymentMethodRepository.findById(request.getPaymentMethodId())
+                    .orElseThrow(() -> new BusinessException(ErrorCode.PAYMENT_METHOD_NOT_FOUND));
+            if (!paymentMethod.getUser().getId().equals(userId)) {
+                throw new BusinessException(ErrorCode.ACCESS_DENIED);
+            }
+            return paymentRepository.save(Payment.builder()
+                    .order(order)
+                    .paymentMethod(paymentMethod)
+                    .amount(request.getAmount())
+                    .gatewayPaymentKey(request.getGatewayPaymentKey())
+                    .status(PaymentStatus.PROCESSING)
+                    .build());
+        });
 
-        if (order.getTotalAmount() != request.getAmount()) {
-            throw new BusinessException(ErrorCode.INVALID_PAYMENT_AMOUNT);
-        }
-
-        PaymentMethod paymentMethod = paymentMethodRepository.findById(request.getPaymentMethodId())
-                .orElseThrow(() -> new BusinessException(ErrorCode.PAYMENT_METHOD_NOT_FOUND));
-
-        if (!paymentMethod.getUser().getId().equals(userId)) {
-            throw new BusinessException(ErrorCode.ACCESS_DENIED);
-        }
-
-        Payment payment = paymentRepository.save(Payment.builder()
-                .order(order)
-                .paymentMethod(paymentMethod)
-                .amount(request.getAmount())
-                .gatewayPaymentKey(request.getGatewayPaymentKey())
-                .status(PaymentStatus.PROCESSING)
-                .build());
-
+        // PG API 호출 (트랜잭션 외부 — DB 커넥션 미점유)
         PaymentGatewayResult result = paymentGatewayFactory
-                .getGateway(paymentMethod.getGatewayProvider())
+                .getGateway(payment.getPaymentMethod().getGatewayProvider())
                 .charge(payment);
 
         if (result.isSuccess()) {
-            payment.complete();
-            order.confirm();
-            log.info("Payment completed paymentId={} orderId={}", payment.getId(), request.getOrderId());
+            tx.execute(status -> {
+                Payment p = paymentRepository.findById(payment.getId()).orElseThrow();
+                p.complete();
+                orderService.confirm(payment.getOrder().getId());
+                return null;
+            });
+            payment.complete(); // 반환 객체 상태 동기화 (LazyInitializationException 방지)
+            log.info("Payment completed paymentId={} orderId={}", payment.getId(), payment.getOrder().getId());
+        } else if (result.isTransientError()) {
+            // 타임아웃/네트워크 오류 — PG 처리 여부 불명확. PROCESSING 유지, 운영팀 확인 필요
+            log.warn("Payment gateway transient failure paymentId={} orderId={} errorCode={} — manual review required",
+                    payment.getId(), payment.getOrder().getId(), result.getErrorCode());
+            throw new BusinessException(ErrorCode.PAYMENT_GATEWAY_TIMEOUT);
         } else {
-            payment.fail();
-            log.warn("Payment failed paymentId={} orderId={} errorCode={}", payment.getId(), request.getOrderId(), result.getErrorCode());
+            tx.execute(status -> {
+                Payment p = paymentRepository.findById(payment.getId()).orElseThrow();
+                p.fail();
+                return null;
+            });
+            log.warn("Payment failed paymentId={} orderId={} errorCode={}", payment.getId(), payment.getOrder().getId(), result.getErrorCode());
             throw new BusinessException(ErrorCode.PAYMENT_GATEWAY_ERROR);
         }
 
         return payment;
     }
 
-    @Transactional
+    /**
+     * 결제 취소. PG 취소 API 성공 후 즉시 별도 트랜잭션으로 DB 업데이트해 PG·DB 불일치를 방지함.
+     * docs/COMPENSATION.md 참고.
+     */
     public void cancel(Long userId, Long paymentId) {
         log.info("Payment cancel requested paymentId={} userId={}", paymentId, userId);
-        Payment payment = findByIdAndVerifyOwnership(userId, paymentId);
 
-        if (payment.getStatus() == PaymentStatus.CANCELLED) {
-            throw new BusinessException(ErrorCode.PAYMENT_ALREADY_CANCELLED);
-        }
-        if (payment.getStatus() == PaymentStatus.COMPLETED) {
-            throw new BusinessException(ErrorCode.PAYMENT_ALREADY_COMPLETED);
-        }
+        TransactionTemplate tx = new TransactionTemplate(transactionManager);
 
+        // Tx1: 소유권·상태 검증, 세션 내에서 orderId 캡처
+        AtomicReference<Long> orderId = new AtomicReference<>();
+        Payment payment = tx.execute(status -> {
+            Payment p = findByIdAndVerifyOwnership(userId, paymentId);
+            if (p.getStatus() == PaymentStatus.CANCELLED) {
+                throw new BusinessException(ErrorCode.PAYMENT_ALREADY_CANCELLED);
+            }
+            if (p.getStatus() == PaymentStatus.COMPLETED) {
+                throw new BusinessException(ErrorCode.PAYMENT_ALREADY_COMPLETED);
+            }
+            orderId.set(p.getOrder().getId());
+            return p;
+        });
+
+        // PG 취소 API 호출 (트랜잭션 외부)
         if (payment.getGatewayPaymentKey() != null) {
             PaymentGatewayResult result = paymentGatewayFactory
                     .getGateway(payment.getPaymentMethod().getGatewayProvider())
@@ -98,19 +133,22 @@ public class PaymentService {
             }
         }
 
-        payment.cancel();
-        orderService.cancel(payment.getOrder().getId());
+        // Tx2: DB 상태 업데이트 (PG 취소 성공 후 즉시 커밋 — 불일치 방지)
+        tx.execute(status -> {
+            Payment p = paymentRepository.findById(payment.getId()).orElseThrow();
+            p.cancel();
+            orderService.cancel(orderId.get());
+            return null;
+        });
         log.info("Payment cancelled paymentId={}", paymentId);
     }
 
     @Transactional
     public void requestRefund(Long userId, Long paymentId) {
         Payment payment = findByIdAndVerifyOwnership(userId, paymentId);
-
         if (payment.getStatus() != PaymentStatus.COMPLETED) {
             throw new BusinessException(ErrorCode.PAYMENT_REFUND_NOT_ALLOWED);
         }
-
         payment.requestRefund();
         log.info("Refund requested paymentId={} userId={}", paymentId, userId);
     }

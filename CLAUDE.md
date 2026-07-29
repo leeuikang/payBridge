@@ -105,6 +105,8 @@ src/main/java/org/paybridge/
 |------|------|
 | [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md) | 네이밍 규칙, 코드 스타일, 로깅 정책, Git 커밋 메시지 형식 |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | 레이어드 아키텍처, 패키지 구조, 소유권 검증, N+1 방지, API 목록 |
+| [`docs/SERVICE_POLICY.md`](docs/SERVICE_POLICY.md) | 인증/주문/결제/결제수단/웹훅 비즈니스 규칙 및 상태 흐름 |
+| [`docs/COMPENSATION.md`](docs/COMPENSATION.md) | 결제 실패 보상 패턴, 트랜잭션 분리 설계, 오류 유형 구분 |
 | [`docs/CODE_REVIEW.md`](docs/CODE_REVIEW.md) | 리뷰어/작성자 체크리스트, PR 규칙, 댓글 에티켓, 승인 기준 |
 | [`docs/TESTING.md`](docs/TESTING.md) | 테스트 종류, 작성 규칙, Controller 테스트 보안 설정, 실행 명령어 |
 | [`docs/DESIGN_PATTERNS.md`](docs/DESIGN_PATTERNS.md) | Adapter/Strategy/Webhook 패턴 실제 코드 예제, 안티패턴 정리 |

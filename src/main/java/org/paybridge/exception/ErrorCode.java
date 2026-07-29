@@ -27,6 +27,7 @@ public enum ErrorCode {
     PAYMENT_METHOD_NOT_FOUND(HttpStatus.NOT_FOUND, "결제수단을 찾을 수 없습니다."),
     UNSUPPORTED_PAYMENT_GATEWAY(HttpStatus.BAD_REQUEST, "지원하지 않는 결제 게이트웨이입니다."),
     PAYMENT_GATEWAY_ERROR(HttpStatus.BAD_GATEWAY, "결제 게이트웨이 오류가 발생했습니다."),
+    PAYMENT_GATEWAY_TIMEOUT(HttpStatus.GATEWAY_TIMEOUT, "결제 게이트웨이 응답 시간을 초과했습니다. 결제 상태를 확인해 주세요."),
 
     // Auth
     INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 올바르지 않습니다."),

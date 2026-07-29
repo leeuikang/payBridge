@@ -42,7 +42,7 @@ public class NaverPayAdapter implements PaymentGateway {
             return PaymentGatewayResult.failure(e.getErrorCode().name(), e.getErrorCode().getMessage());
         } catch (Exception e) {
             log.warn("Charge unavailable via NAVER", e);
-            return PaymentGatewayResult.failure(GatewayConstants.GATEWAY_UNAVAILABLE, "결제 게이트웨이에 연결할 수 없습니다.");
+            return PaymentGatewayResult.transientFailure(GatewayConstants.GATEWAY_UNAVAILABLE, "결제 게이트웨이에 연결할 수 없습니다.");
         }
     }
 

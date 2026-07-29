@@ -22,6 +22,7 @@ import org.paybridge.gateway.PaymentGatewayResult;
 import org.paybridge.repository.PaymentMethodRepository;
 import org.paybridge.repository.PaymentRepository;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.PlatformTransactionManager;
 
 import java.util.Optional;
 
@@ -29,6 +30,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
 class PaymentServiceTest {
@@ -49,6 +51,9 @@ class PaymentServiceTest {
 
     @Mock
     private PaymentGateway paymentGateway;
+
+    @Mock
+    private PlatformTransactionManager transactionManager;
 
     @InjectMocks
     private PaymentService paymentService;
@@ -95,7 +100,6 @@ class PaymentServiceTest {
 
     @Test
     void pay_정상_결제가_완료된다() {
-        // Arrange
         Order order = buildOrder(10000);
         PaymentMethod paymentMethod = buildPaymentMethod(USER_ID);
         PaymentRequest request = PaymentRequest.builder()
@@ -107,27 +111,84 @@ class PaymentServiceTest {
                 .order(order)
                 .paymentMethod(paymentMethod)
                 .amount(10000)
-                .status(PaymentStatus.COMPLETED)
+                .status(PaymentStatus.PROCESSING)
+                .build();
+
+        given(orderService.findByIdWithUser(1L)).willReturn(order);
+        given(paymentMethodRepository.findById(1L)).willReturn(Optional.of(paymentMethod));
+        given(paymentRepository.save(any())).willReturn(savedPayment);
+        given(paymentRepository.findById(any())).willReturn(Optional.of(savedPayment));
+        given(paymentGatewayFactory.getGateway(PaymentGatewayProvider.TOSS)).willReturn(paymentGateway);
+        given(paymentGateway.charge(any())).willReturn(PaymentGatewayResult.success("toss_key_123"));
+
+        Payment result = paymentService.pay(USER_ID, request);
+
+        assertThat(result.getStatus()).isEqualTo(PaymentStatus.COMPLETED);
+        assertThat(result.getAmount()).isEqualTo(10000);
+        verify(orderService).confirm(any());
+    }
+
+    @Test
+    void pay_게이트웨이_에러시_결제_실패한다() {
+        Order order = buildOrder(10000);
+        PaymentMethod paymentMethod = buildPaymentMethod(USER_ID);
+        PaymentRequest request = PaymentRequest.builder()
+                .orderId(1L)
+                .paymentMethodId(1L)
+                .amount(10000)
+                .build();
+        Payment savedPayment = Payment.builder()
+                .order(order)
+                .paymentMethod(paymentMethod)
+                .amount(10000)
+                .status(PaymentStatus.PROCESSING)
+                .build();
+
+        given(orderService.findByIdWithUser(1L)).willReturn(order);
+        given(paymentMethodRepository.findById(1L)).willReturn(Optional.of(paymentMethod));
+        given(paymentRepository.save(any())).willReturn(savedPayment);
+        given(paymentRepository.findById(any())).willReturn(Optional.of(savedPayment));
+        given(paymentGatewayFactory.getGateway(PaymentGatewayProvider.TOSS)).willReturn(paymentGateway);
+        given(paymentGateway.charge(any())).willReturn(
+                PaymentGatewayResult.failure("CARD_DECLINED", "카드 한도 초과"));
+
+        assertThatThrownBy(() -> paymentService.pay(USER_ID, request))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode").isEqualTo(ErrorCode.PAYMENT_GATEWAY_ERROR);
+        assertThat(savedPayment.getStatus()).isEqualTo(PaymentStatus.FAILED);
+    }
+
+    @Test
+    void pay_게이트웨이_일시적오류시_PROCESSING_유지된다() {
+        Order order = buildOrder(10000);
+        PaymentMethod paymentMethod = buildPaymentMethod(USER_ID);
+        PaymentRequest request = PaymentRequest.builder()
+                .orderId(1L)
+                .paymentMethodId(1L)
+                .amount(10000)
+                .build();
+        Payment savedPayment = Payment.builder()
+                .order(order)
+                .paymentMethod(paymentMethod)
+                .amount(10000)
+                .status(PaymentStatus.PROCESSING)
                 .build();
 
         given(orderService.findByIdWithUser(1L)).willReturn(order);
         given(paymentMethodRepository.findById(1L)).willReturn(Optional.of(paymentMethod));
         given(paymentRepository.save(any())).willReturn(savedPayment);
         given(paymentGatewayFactory.getGateway(PaymentGatewayProvider.TOSS)).willReturn(paymentGateway);
-        given(paymentGateway.charge(any())).willReturn(PaymentGatewayResult.success("toss_key_123"));
+        given(paymentGateway.charge(any())).willReturn(
+                PaymentGatewayResult.transientFailure("GATEWAY_UNAVAILABLE", "게이트웨이 연결 불가"));
 
-        // Act
-        Payment result = paymentService.pay(USER_ID, request);
-
-        // Assert
-        assertThat(result.getStatus()).isEqualTo(PaymentStatus.COMPLETED);
-        assertThat(result.getAmount()).isEqualTo(10000);
-        assertThat(order.getStatus()).isEqualTo(OrderStatus.CONFIRMED);
+        assertThatThrownBy(() -> paymentService.pay(USER_ID, request))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode").isEqualTo(ErrorCode.PAYMENT_GATEWAY_TIMEOUT);
+        assertThat(savedPayment.getStatus()).isEqualTo(PaymentStatus.PROCESSING); // PROCESSING 유지
     }
 
     @Test
     void pay_다른_사용자의_주문이면_예외가_발생한다() {
-        // Arrange
         Order order = buildOrder(10000);
         PaymentRequest request = PaymentRequest.builder()
                 .orderId(1L)
@@ -137,7 +198,6 @@ class PaymentServiceTest {
 
         given(orderService.findByIdWithUser(1L)).willReturn(order);
 
-        // Act & Assert
         assertThatThrownBy(() -> paymentService.pay(99L, request))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
@@ -146,7 +206,6 @@ class PaymentServiceTest {
 
     @Test
     void pay_결제_금액이_주문_금액과_다르면_예외가_발생한다() {
-        // Arrange
         Order order = buildOrder(10000);
         PaymentRequest request = PaymentRequest.builder()
                 .orderId(1L)
@@ -156,7 +215,6 @@ class PaymentServiceTest {
 
         given(orderService.findByIdWithUser(1L)).willReturn(order);
 
-        // Act & Assert
         assertThatThrownBy(() -> paymentService.pay(USER_ID, request))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
@@ -165,7 +223,6 @@ class PaymentServiceTest {
 
     @Test
     void pay_존재하지_않는_결제수단이면_예외가_발생한다() {
-        // Arrange
         Order order = buildOrder(10000);
         PaymentRequest request = PaymentRequest.builder()
                 .orderId(1L)
@@ -176,7 +233,6 @@ class PaymentServiceTest {
         given(orderService.findByIdWithUser(1L)).willReturn(order);
         given(paymentMethodRepository.findById(99L)).willReturn(Optional.empty());
 
-        // Act & Assert
         assertThatThrownBy(() -> paymentService.pay(USER_ID, request))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
@@ -185,7 +241,6 @@ class PaymentServiceTest {
 
     @Test
     void pay_다른_사용자의_결제수단이면_예외가_발생한다() {
-        // Arrange
         Order order = buildOrder(10000);
         PaymentMethod otherUsersPaymentMethod = buildPaymentMethod(99L);
         PaymentRequest request = PaymentRequest.builder()
@@ -197,7 +252,6 @@ class PaymentServiceTest {
         given(orderService.findByIdWithUser(1L)).willReturn(order);
         given(paymentMethodRepository.findById(2L)).willReturn(Optional.of(otherUsersPaymentMethod));
 
-        // Act & Assert
         assertThatThrownBy(() -> paymentService.pay(USER_ID, request))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
@@ -206,26 +260,22 @@ class PaymentServiceTest {
 
     @Test
     void cancel_결제가_취소된다() {
-        // Arrange
         Payment payment = buildPaymentWithUser(PaymentStatus.PROCESSING);
 
         given(paymentRepository.findByIdWithUser(1L)).willReturn(Optional.of(payment));
+        given(paymentRepository.findById(any())).willReturn(Optional.of(payment));
 
-        // Act
         paymentService.cancel(USER_ID, 1L);
 
-        // Assert
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.CANCELLED);
     }
 
     @Test
     void cancel_다른_사용자의_결제이면_예외가_발생한다() {
-        // Arrange
         Payment payment = buildPaymentWithUser(PaymentStatus.PROCESSING);
 
         given(paymentRepository.findByIdWithUser(1L)).willReturn(Optional.of(payment));
 
-        // Act & Assert
         assertThatThrownBy(() -> paymentService.cancel(99L, 1L))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
@@ -234,12 +284,10 @@ class PaymentServiceTest {
 
     @Test
     void cancel_이미_취소된_결제면_예외가_발생한다() {
-        // Arrange
         Payment payment = buildPaymentWithUser(PaymentStatus.CANCELLED);
 
         given(paymentRepository.findByIdWithUser(1L)).willReturn(Optional.of(payment));
 
-        // Act & Assert
         assertThatThrownBy(() -> paymentService.cancel(USER_ID, 1L))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
@@ -248,12 +296,10 @@ class PaymentServiceTest {
 
     @Test
     void cancel_이미_완료된_결제면_예외가_발생한다() {
-        // Arrange
         Payment payment = buildPaymentWithUser(PaymentStatus.COMPLETED);
 
         given(paymentRepository.findByIdWithUser(1L)).willReturn(Optional.of(payment));
 
-        // Act & Assert
         assertThatThrownBy(() -> paymentService.cancel(USER_ID, 1L))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
@@ -262,26 +308,21 @@ class PaymentServiceTest {
 
     @Test
     void requestRefund_완료된_결제는_환불_요청된다() {
-        // Arrange
         Payment payment = buildPaymentWithUser(PaymentStatus.COMPLETED);
 
         given(paymentRepository.findByIdWithUser(1L)).willReturn(Optional.of(payment));
 
-        // Act
         paymentService.requestRefund(USER_ID, 1L);
 
-        // Assert
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.REFUND_REQUESTED);
     }
 
     @Test
     void requestRefund_완료되지_않은_결제는_환불_요청이_불가하다() {
-        // Arrange
         Payment payment = buildPaymentWithUser(PaymentStatus.PROCESSING);
 
         given(paymentRepository.findByIdWithUser(1L)).willReturn(Optional.of(payment));
 
-        // Act & Assert
         assertThatThrownBy(() -> paymentService.requestRefund(USER_ID, 1L))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")

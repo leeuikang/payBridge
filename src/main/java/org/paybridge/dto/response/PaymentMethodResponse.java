@@ -22,7 +22,7 @@ public class PaymentMethodResponse {
                 .type(paymentMethod.getType())
                 .gatewayProvider(paymentMethod.getGatewayProvider())
                 .maskedNumber(paymentMethod.getMaskedNumber())
-                .isDefault(paymentMethod.getIsDefault())
+                .isDefault(paymentMethod.isDefault())
                 .build();
     }
 }

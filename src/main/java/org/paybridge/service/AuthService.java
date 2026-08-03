@@ -27,13 +27,18 @@ public class AuthService {
     public TokenResponse login(LoginRequest request) {
         User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> {
-                    log.warn("Login failed: user not found email={}", request.getEmail());
+                    log.warn("Login failed: user not found");
                     return new BusinessException(ErrorCode.INVALID_CREDENTIALS);
                 });
 
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-            log.warn("Login failed: wrong password email={}", request.getEmail());
+            log.warn("Login failed: wrong password userId={}", user.getId());
             throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
+        }
+
+        if (!user.isActive()) {
+            log.warn("Login failed: deactivated user userId={}", user.getId());
+            throw new BusinessException(ErrorCode.USER_DEACTIVATED);
         }
 
         log.info("User authenticated userId={}", user.getId());

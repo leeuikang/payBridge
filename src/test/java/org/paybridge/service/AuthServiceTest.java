@@ -95,6 +95,26 @@ class AuthServiceTest {
     }
 
     @Test
+    void login_비활성_사용자면_예외가_발생한다() {
+        // Arrange
+        LoginRequest request = LoginRequest.builder()
+                .email("test@example.com")
+                .password("password123")
+                .build();
+        User user = User.builder().email("test@example.com").name("홍길동").password("encoded").build();
+        user.deactivate();
+
+        given(userRepository.findByEmail("test@example.com")).willReturn(Optional.of(user));
+        given(passwordEncoder.matches("password123", "encoded")).willReturn(true);
+
+        // Act & Assert
+        assertThatThrownBy(() -> authService.login(request))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.USER_DEACTIVATED);
+    }
+
+    @Test
     void refresh_유효한_토큰이면_새_토큰을_반환한다() {
         // Arrange
         RefreshTokenRequest request = RefreshTokenRequest.builder()

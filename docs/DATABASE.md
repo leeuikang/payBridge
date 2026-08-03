@@ -69,6 +69,7 @@ users
 | bank_code | VARCHAR(10) | | 은행 코드 (계좌이체/가상계좌) |
 | is_default | TINYINT(1) | NOT NULL, DEFAULT 0 | 기본 결제수단 여부 |
 | created_at | DATETIME | NOT NULL | 등록일시 |
+| updated_at | DATETIME | NOT NULL | 수정일시 |
 
 ### payments
 | 컬럼 | 타입 | 제약조건 | 설명 |
@@ -132,6 +133,7 @@ CREATE TABLE payment_methods (
     bank_code        VARCHAR(10),
     is_default       TINYINT(1)  NOT NULL DEFAULT 0,
     created_at       DATETIME    NOT NULL,
+    updated_at       DATETIME    NOT NULL,
     PRIMARY KEY (id),
     FOREIGN KEY (user_id) REFERENCES users (id)
 );

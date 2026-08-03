@@ -142,7 +142,7 @@ class PaymentMethodServiceTest {
 
         // Assert
         then(paymentMethodRepository).should().clearDefaultByUserId(1L);
-        assertThat(newDefault.getIsDefault()).isTrue();
+        assertThat(newDefault.isDefault()).isTrue();
     }
 
     @Test

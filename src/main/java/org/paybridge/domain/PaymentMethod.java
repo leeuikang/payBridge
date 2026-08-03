@@ -19,6 +19,7 @@ import lombok.NoArgsConstructor;
 import org.paybridge.domain.constant.PaymentGatewayProvider;
 import org.paybridge.domain.constant.PaymentMethodType;
 import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.LocalDateTime;
@@ -54,8 +55,9 @@ public class PaymentMethod {
     @Column(length = 10)
     private String bankCode;
 
+    @Builder.Default
     @Column(nullable = false)
-    private Boolean isDefault;
+    private boolean isDefault = false;
 
     public void markAsDefault() {
         this.isDefault = true;
@@ -68,4 +70,8 @@ public class PaymentMethod {
     @CreatedDate
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    @LastModifiedDate
+    @Column(nullable = false)
+    private LocalDateTime updatedAt;
 }

@@ -24,7 +24,7 @@ class PaymentMethodTest {
         paymentMethod.markAsDefault();
 
         // Assert
-        assertThat(paymentMethod.getIsDefault()).isTrue();
+        assertThat(paymentMethod.isDefault()).isTrue();
     }
 
     @Test
@@ -36,6 +36,6 @@ class PaymentMethodTest {
         paymentMethod.unmarkAsDefault();
 
         // Assert
-        assertThat(paymentMethod.getIsDefault()).isFalse();
+        assertThat(paymentMethod.isDefault()).isFalse();
     }
 }

@@ -33,6 +33,7 @@ public enum ErrorCode {
     INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 올바르지 않습니다."),
     INVALID_TOKEN(HttpStatus.UNAUTHORIZED, "유효하지 않은 토큰입니다."),
     EXPIRED_TOKEN(HttpStatus.UNAUTHORIZED, "만료된 토큰입니다."),
+    USER_DEACTIVATED(HttpStatus.FORBIDDEN, "비활성화된 계정입니다."),
 
     // Common
     ACCESS_DENIED(HttpStatus.FORBIDDEN, "접근 권한이 없습니다."),

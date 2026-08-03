@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS payment_methods (
     bank_code        VARCHAR(10),
     is_default    TINYINT(1)  NOT NULL DEFAULT 0,
     created_at    DATETIME    NOT NULL,
+    updated_at    DATETIME    NOT NULL,
     PRIMARY KEY (id),
     FOREIGN KEY (user_id) REFERENCES users (id)
 );

@@ -13,6 +13,7 @@ import org.paybridge.gateway.PaymentGatewayFactory;
 import org.paybridge.gateway.PaymentGatewayResult;
 import org.paybridge.repository.PaymentMethodRepository;
 import org.paybridge.repository.PaymentRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,30 +47,37 @@ public class PaymentService {
         TransactionTemplate tx = new TransactionTemplate(transactionManager);
 
         // Tx1: 검증 및 PROCESSING 상태 저장 (PG API 호출 전 커밋 — DB 커넥션 미점유)
-        Payment payment = tx.execute(status -> {
-            Order order = orderService.findByIdWithUser(request.getOrderId());
-            if (!order.getUser().getId().equals(userId)) {
-                throw new BusinessException(ErrorCode.ACCESS_DENIED);
-            }
-            if (order.getTotalAmount() != request.getAmount()) {
-                throw new BusinessException(ErrorCode.INVALID_PAYMENT_AMOUNT);
-            }
-            if (paymentRepository.findByOrderId(order.getId()).isPresent()) {
-                throw new BusinessException(ErrorCode.PAYMENT_ALREADY_EXISTS);
-            }
-            PaymentMethod paymentMethod = paymentMethodRepository.findById(request.getPaymentMethodId())
-                    .orElseThrow(() -> new BusinessException(ErrorCode.PAYMENT_METHOD_NOT_FOUND));
-            if (!paymentMethod.getUser().getId().equals(userId)) {
-                throw new BusinessException(ErrorCode.ACCESS_DENIED);
-            }
-            return paymentRepository.save(Payment.builder()
-                    .order(order)
-                    .paymentMethod(paymentMethod)
-                    .amount(request.getAmount())
-                    .gatewayPaymentKey(request.getGatewayPaymentKey())
-                    .status(PaymentStatus.PROCESSING)
-                    .build());
-        });
+        Payment payment;
+        try {
+            payment = tx.execute(status -> {
+                Order order = orderService.findByIdWithUser(request.getOrderId());
+                if (!order.getUser().getId().equals(userId)) {
+                    throw new BusinessException(ErrorCode.ACCESS_DENIED);
+                }
+                if (order.getTotalAmount() != request.getAmount()) {
+                    throw new BusinessException(ErrorCode.INVALID_PAYMENT_AMOUNT);
+                }
+                if (paymentRepository.findByOrderId(order.getId()).isPresent()) {
+                    throw new BusinessException(ErrorCode.PAYMENT_ALREADY_EXISTS);
+                }
+                PaymentMethod paymentMethod = paymentMethodRepository.findById(request.getPaymentMethodId())
+                        .orElseThrow(() -> new BusinessException(ErrorCode.PAYMENT_METHOD_NOT_FOUND));
+                if (!paymentMethod.getUser().getId().equals(userId)) {
+                    throw new BusinessException(ErrorCode.ACCESS_DENIED);
+                }
+                return paymentRepository.save(Payment.builder()
+                        .order(order)
+                        .paymentMethod(paymentMethod)
+                        .amount(request.getAmount())
+                        .gatewayPaymentKey(request.getGatewayPaymentKey())
+                        .status(PaymentStatus.PROCESSING)
+                        .build());
+            });
+        } catch (DataIntegrityViolationException e) {
+            // 동시 요청으로 findByOrderId 체크를 동시에 통과한 뒤 order_id UNIQUE 제약에서 충돌한 경우
+            log.warn("Payment concurrent duplicate detected orderId={}", request.getOrderId());
+            throw new BusinessException(ErrorCode.PAYMENT_ALREADY_EXISTS);
+        }
 
         // PG API 호출 (트랜잭션 외부 — DB 커넥션 미점유)
         PaymentGatewayResult result = paymentGatewayFactory

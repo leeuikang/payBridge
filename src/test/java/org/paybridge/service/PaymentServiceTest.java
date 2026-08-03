@@ -21,6 +21,7 @@ import org.paybridge.gateway.PaymentGatewayFactory;
 import org.paybridge.gateway.PaymentGatewayResult;
 import org.paybridge.repository.PaymentMethodRepository;
 import org.paybridge.repository.PaymentRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.PlatformTransactionManager;
 
@@ -270,6 +271,27 @@ class PaymentServiceTest {
 
         given(orderService.findByIdWithUser(1L)).willReturn(order);
         given(paymentRepository.findByOrderId(any())).willReturn(Optional.of(existingPayment));
+
+        assertThatThrownBy(() -> paymentService.pay(USER_ID, request))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.PAYMENT_ALREADY_EXISTS);
+    }
+
+    @Test
+    void pay_동시요청으로_주문에_결제가_중복_저장되면_예외가_발생한다() {
+        Order order = buildOrder(10000);
+        PaymentMethod paymentMethod = buildPaymentMethod(USER_ID);
+        PaymentRequest request = PaymentRequest.builder()
+                .orderId(1L)
+                .paymentMethodId(1L)
+                .amount(10000)
+                .build();
+
+        given(orderService.findByIdWithUser(1L)).willReturn(order);
+        given(paymentRepository.findByOrderId(any())).willReturn(Optional.empty());
+        given(paymentMethodRepository.findById(1L)).willReturn(Optional.of(paymentMethod));
+        given(paymentRepository.save(any())).willThrow(new DataIntegrityViolationException("order_id UNIQUE 위반"));
 
         assertThatThrownBy(() -> paymentService.pay(USER_ID, request))
                 .isInstanceOf(BusinessException.class)

@@ -14,10 +14,13 @@
 | Access Token 유효 시간 | 10분 (600,000ms) | API 호출 시 사용 |
 | Refresh Token 유효 시간 | 1시간 (3,600,000ms) | Access Token 재발급용 |
 | 알고리즘 | HMAC-SHA256 (HS256) | `jwt.secret` Base64 키 사용 |
+| 토큰 구분 클레임 | `type`: `"access"` \| `"refresh"` | 일반 API는 `access`만, `/api/v1/auth/refresh`는 `refresh`만 허용 (상호 대체 사용 차단) |
 
 - Access Token이 만료되면 Refresh Token으로 `/api/v1/auth/refresh` 호출
 - Refresh Token이 만료되면 재로그인 필요
 - 토큰 탈취에 대한 별도 블랙리스트 없음 — 유효 시간 기반 만료에 의존
+- `/api/v1/auth/refresh`는 매 호출마다 사용자를 재조회해 활성 상태(`isActive()`)를 확인함 — 비활성화된 계정은 갱신 불가
+- **배포 주의**: `type` 클레임은 이 정책 도입 이후 발급된 토큰에만 존재함. 배포 시점에 이미 발급되어 있던 토큰(특히 최대 1시간까지 유효한 Refresh Token)은 `type` 클레임이 없어 `INVALID_TOKEN`으로 즉시 거부되며, 해당 사용자는 재로그인이 필요함. Access Token은 최대 10분 이내 자연 만료되므로 영향이 제한적임.
 
 ### 비밀번호 정책
 
@@ -32,8 +35,8 @@
 | `POST /api/v1/users` | 불필요 (회원가입) |
 | `/api/v1/auth/**` | 불필요 (로그인, 토큰 갱신) |
 | `/api/v1/webhooks/**` | 불필요 (HMAC 서명으로 별도 검증) |
-| `/swagger-ui/**`, `/v3/api-docs/**` | 불필요 (개발 문서) |
-| `/h2-console/**` | 불필요 (로컬 개발용) |
+| `/swagger-ui/**`, `/v3/api-docs/**` | `local` 프로파일에서만 불필요 — 그 외 프로파일은 인증 필요 |
+| `/h2-console/**` | `local` 프로파일에서만 불필요 — 그 외 프로파일은 인증 필요 |
 | 그 외 모든 경로 | 필요 (JWT Bearer Token) |
 
 ### 소유권 검증

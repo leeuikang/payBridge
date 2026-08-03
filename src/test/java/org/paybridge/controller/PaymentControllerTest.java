@@ -79,6 +79,7 @@ class PaymentControllerTest {
                 .orderId(1L)
                 .paymentMethodId(1L)
                 .amount(10000)
+                .gatewayPaymentKey("test-gateway-key")
                 .build();
         given(paymentService.pay(eq(1L), any())).willReturn(buildPayment(PaymentStatus.COMPLETED));
 
@@ -99,6 +100,7 @@ class PaymentControllerTest {
                 .orderId(1L)
                 .paymentMethodId(1L)
                 .amount(5000)
+                .gatewayPaymentKey("test-gateway-key")
                 .build();
         given(paymentService.pay(eq(1L), any())).willThrow(new BusinessException(ErrorCode.INVALID_PAYMENT_AMOUNT));
 
@@ -118,6 +120,7 @@ class PaymentControllerTest {
                 .orderId(1L)
                 .paymentMethodId(1L)
                 .amount(10000)
+                .gatewayPaymentKey("test-gateway-key")
                 .build();
 
         // Act & Assert

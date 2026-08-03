@@ -1,5 +1,6 @@
 package org.paybridge.dto.request;
 
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import lombok.AllArgsConstructor;
@@ -22,5 +23,6 @@ public class PaymentRequest {
     @Positive
     private int amount;
 
+    @NotBlank
     private String gatewayPaymentKey;
 }

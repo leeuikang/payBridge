@@ -259,6 +259,25 @@ class PaymentServiceTest {
     }
 
     @Test
+    void pay_이미_결제가_존재하는_주문이면_예외가_발생한다() {
+        Order order = buildOrder(10000);
+        PaymentRequest request = PaymentRequest.builder()
+                .orderId(1L)
+                .paymentMethodId(1L)
+                .amount(10000)
+                .build();
+        Payment existingPayment = buildPaymentWithUser(PaymentStatus.COMPLETED);
+
+        given(orderService.findByIdWithUser(1L)).willReturn(order);
+        given(paymentRepository.findByOrderId(any())).willReturn(Optional.of(existingPayment));
+
+        assertThatThrownBy(() -> paymentService.pay(USER_ID, request))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.PAYMENT_ALREADY_EXISTS);
+    }
+
+    @Test
     void cancel_결제가_취소된다() {
         Payment payment = buildPaymentWithUser(PaymentStatus.PROCESSING);
 

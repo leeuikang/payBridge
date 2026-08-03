@@ -38,6 +38,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (token != null) {
             try {
                 jwtTokenProvider.validateToken(token);
+
+                if (!JwtTokenProvider.TOKEN_TYPE_ACCESS.equals(jwtTokenProvider.getTokenType(token))) {
+                    log.warn("JWT authentication failed: not an access token uri={}", request.getRequestURI());
+                    SecurityContextHolder.clearContext();
+                    writeErrorResponse(response, ErrorCode.INVALID_TOKEN);
+                    return;
+                }
+
                 Long userId = jwtTokenProvider.getUserIdFromToken(token);
                 UserDetails userDetails = customUserDetailsService.loadUserById(userId);
 

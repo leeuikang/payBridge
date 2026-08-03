@@ -54,6 +54,9 @@ public class PaymentService {
             if (order.getTotalAmount() != request.getAmount()) {
                 throw new BusinessException(ErrorCode.INVALID_PAYMENT_AMOUNT);
             }
+            if (paymentRepository.findByOrderId(order.getId()).isPresent()) {
+                throw new BusinessException(ErrorCode.PAYMENT_ALREADY_EXISTS);
+            }
             PaymentMethod paymentMethod = paymentMethodRepository.findById(request.getPaymentMethodId())
                     .orElseThrow(() -> new BusinessException(ErrorCode.PAYMENT_METHOD_NOT_FOUND));
             if (!paymentMethod.getUser().getId().equals(userId)) {

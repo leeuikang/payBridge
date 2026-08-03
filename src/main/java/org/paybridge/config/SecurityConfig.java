@@ -39,10 +39,10 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> {
                     auth.requestMatchers("/api/v1/auth/**").permitAll()
                             .requestMatchers(HttpMethod.POST, "/api/v1/users").permitAll()
-                            .requestMatchers("/api/v1/webhooks/**").permitAll()
-                            .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll();
+                            .requestMatchers("/api/v1/webhooks/**").permitAll();
                     if (isLocalProfile) {
                         auth.requestMatchers("/h2-console/**").permitAll();
+                        auth.requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll();
                     }
                     auth.anyRequest().authenticated();
                 })

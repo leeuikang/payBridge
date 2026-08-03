@@ -51,7 +51,20 @@ public class AuthService {
     @Transactional(readOnly = true)
     public TokenResponse refresh(RefreshTokenRequest request) {
         jwtTokenProvider.validateToken(request.getRefreshToken());
+
+        if (!JwtTokenProvider.TOKEN_TYPE_REFRESH.equals(jwtTokenProvider.getTokenType(request.getRefreshToken()))) {
+            log.warn("Refresh failed: not a refresh token");
+            throw new BusinessException(ErrorCode.INVALID_TOKEN);
+        }
+
         Long userId = jwtTokenProvider.getUserIdFromToken(request.getRefreshToken());
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+
+        if (!user.isActive()) {
+            log.warn("Refresh failed: deactivated user userId={}", userId);
+            throw new BusinessException(ErrorCode.USER_DEACTIVATED);
+        }
 
         log.info("Token refreshed userId={}", userId);
         return TokenResponse.builder()

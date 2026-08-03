@@ -22,6 +22,7 @@ public enum ErrorCode {
     PAYMENT_ALREADY_CANCELLED(HttpStatus.BAD_REQUEST, "이미 취소된 결제입니다."),
     PAYMENT_REFUND_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "완료된 결제만 환불 요청이 가능합니다."),
     INVALID_PAYMENT_AMOUNT(HttpStatus.BAD_REQUEST, "결제 금액이 주문 금액과 일치하지 않습니다."),
+    PAYMENT_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 결제가 진행 중이거나 완료된 주문입니다."),
 
     // PaymentMethod
     PAYMENT_METHOD_NOT_FOUND(HttpStatus.NOT_FOUND, "결제수단을 찾을 수 없습니다."),

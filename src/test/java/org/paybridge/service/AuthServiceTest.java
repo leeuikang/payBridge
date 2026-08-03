@@ -14,6 +14,7 @@ import org.paybridge.exception.ErrorCode;
 import org.paybridge.repository.UserRepository;
 import org.paybridge.security.JwtTokenProvider;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Optional;
 
@@ -120,8 +121,12 @@ class AuthServiceTest {
         RefreshTokenRequest request = RefreshTokenRequest.builder()
                 .refreshToken("valid-refresh-token")
                 .build();
+        User user = User.builder().email("test@example.com").name("홍길동").password("encoded").build();
+        ReflectionTestUtils.setField(user, "id", 1L);
 
+        given(jwtTokenProvider.getTokenType("valid-refresh-token")).willReturn(JwtTokenProvider.TOKEN_TYPE_REFRESH);
         given(jwtTokenProvider.getUserIdFromToken("valid-refresh-token")).willReturn(1L);
+        given(userRepository.findById(1L)).willReturn(Optional.of(user));
         given(jwtTokenProvider.generateAccessToken(1L)).willReturn("new-access-token");
         given(jwtTokenProvider.generateRefreshToken(1L)).willReturn("new-refresh-token");
 
@@ -132,5 +137,60 @@ class AuthServiceTest {
         assertThat(result.getAccessToken()).isEqualTo("new-access-token");
         assertThat(result.getRefreshToken()).isEqualTo("new-refresh-token");
         then(jwtTokenProvider).should().validateToken("valid-refresh-token");
+    }
+
+    @Test
+    void refresh_access_토큰이면_예외가_발생한다() {
+        // Arrange
+        RefreshTokenRequest request = RefreshTokenRequest.builder()
+                .refreshToken("an-access-token")
+                .build();
+
+        given(jwtTokenProvider.getTokenType("an-access-token")).willReturn(JwtTokenProvider.TOKEN_TYPE_ACCESS);
+
+        // Act & Assert
+        assertThatThrownBy(() -> authService.refresh(request))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.INVALID_TOKEN);
+    }
+
+    @Test
+    void refresh_비활성_사용자면_예외가_발생한다() {
+        // Arrange
+        RefreshTokenRequest request = RefreshTokenRequest.builder()
+                .refreshToken("valid-refresh-token")
+                .build();
+        User user = User.builder().email("test@example.com").name("홍길동").password("encoded").build();
+        ReflectionTestUtils.setField(user, "id", 1L);
+        user.deactivate();
+
+        given(jwtTokenProvider.getTokenType("valid-refresh-token")).willReturn(JwtTokenProvider.TOKEN_TYPE_REFRESH);
+        given(jwtTokenProvider.getUserIdFromToken("valid-refresh-token")).willReturn(1L);
+        given(userRepository.findById(1L)).willReturn(Optional.of(user));
+
+        // Act & Assert
+        assertThatThrownBy(() -> authService.refresh(request))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.USER_DEACTIVATED);
+    }
+
+    @Test
+    void refresh_존재하지_않는_사용자면_예외가_발생한다() {
+        // Arrange
+        RefreshTokenRequest request = RefreshTokenRequest.builder()
+                .refreshToken("valid-refresh-token")
+                .build();
+
+        given(jwtTokenProvider.getTokenType("valid-refresh-token")).willReturn(JwtTokenProvider.TOKEN_TYPE_REFRESH);
+        given(jwtTokenProvider.getUserIdFromToken("valid-refresh-token")).willReturn(1L);
+        given(userRepository.findById(1L)).willReturn(Optional.empty());
+
+        // Act & Assert
+        assertThatThrownBy(() -> authService.refresh(request))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.USER_NOT_FOUND);
     }
 }

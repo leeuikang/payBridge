@@ -125,6 +125,7 @@ class PaymentIntegrationTest {
                 .orderId(orderId)
                 .paymentMethodId(paymentMethodId)
                 .amount(10000)
+                .gatewayPaymentKey("toss_test_key")
                 .build();
         MvcResult result = mockMvc.perform(post("/api/v1/payments")
                         .header("Authorization", "Bearer " + token)
@@ -218,6 +219,7 @@ class PaymentIntegrationTest {
                                         .orderId(orderId)
                                         .paymentMethodId(pmId)
                                         .amount(10000)
+                                        .gatewayPaymentKey("toss_test_key")
                                         .build())))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.status").value("COMPLETED"))
@@ -271,6 +273,7 @@ class PaymentIntegrationTest {
                                         .orderId(orderId)
                                         .paymentMethodId(pmId)
                                         .amount(5000)
+                                        .gatewayPaymentKey("toss_test_key")
                                         .build())))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false));

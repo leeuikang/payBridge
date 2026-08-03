@@ -18,6 +18,11 @@ import java.util.Date;
 @Component
 public class JwtTokenProvider {
 
+    public static final String TOKEN_TYPE_ACCESS = "access";
+    public static final String TOKEN_TYPE_REFRESH = "refresh";
+
+    private static final String CLAIM_TYPE = "type";
+
     private final SecretKey signingKey;
     private final long accessTokenExpiry;
     private final long refreshTokenExpiry;
@@ -32,11 +37,11 @@ public class JwtTokenProvider {
     }
 
     public String generateAccessToken(Long userId) {
-        return buildToken(userId, accessTokenExpiry);
+        return buildToken(userId, TOKEN_TYPE_ACCESS, accessTokenExpiry);
     }
 
     public String generateRefreshToken(Long userId) {
-        return buildToken(userId, refreshTokenExpiry);
+        return buildToken(userId, TOKEN_TYPE_REFRESH, refreshTokenExpiry);
     }
 
     public void validateToken(String token) {
@@ -53,10 +58,15 @@ public class JwtTokenProvider {
         return Long.parseLong(parseClaims(token).getSubject());
     }
 
-    private String buildToken(Long userId, long expiry) {
+    public String getTokenType(String token) {
+        return parseClaims(token).get(CLAIM_TYPE, String.class);
+    }
+
+    private String buildToken(Long userId, String type, long expiry) {
         Date now = new Date();
         return Jwts.builder()
                 .subject(String.valueOf(userId))
+                .claim(CLAIM_TYPE, type)
                 .issuedAt(now)
                 .expiration(new Date(now.getTime() + expiry))
                 .signWith(signingKey)

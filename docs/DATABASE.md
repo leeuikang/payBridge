@@ -79,7 +79,8 @@ users
 | payment_method_id | BIGINT | FK → payment_methods.id, NOT NULL | 결제수단 |
 | amount | INT | NOT NULL | 결제금액 |
 | status | VARCHAR(20) | NOT NULL | 결제 상태 (PaymentStatus enum) |
-| gateway_payment_key | VARCHAR(200) | | PG사에서 발급한 결제 키 |
+| gateway_payment_key | VARCHAR(200) | | PG사 취소 요청에 사용하는 식별자 (승인 성공 시 PG별 canonical 값으로 갱신될 수 있음) |
+| gateway_transaction_id | VARCHAR(200) | | PG가 확정한 canonical 거래ID. 표시/대사(reconciliation) 전용, 취소 요청에는 사용하지 않음 |
 | paid_at | DATETIME | | 결제 완료일시 |
 | created_at | DATETIME | NOT NULL | 생성일시 |
 | updated_at | DATETIME | NOT NULL | 수정일시 |
@@ -145,6 +146,7 @@ CREATE TABLE payments (
     amount              INT          NOT NULL,
     status              VARCHAR(20)  NOT NULL,
     gateway_payment_key VARCHAR(200),
+    gateway_transaction_id VARCHAR(200),
     paid_at             DATETIME,
     created_at          DATETIME     NOT NULL,
     updated_at          DATETIME     NOT NULL,

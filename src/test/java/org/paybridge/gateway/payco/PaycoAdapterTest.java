@@ -76,6 +76,8 @@ class PaycoAdapterTest {
         // Assert
         assertThat(result.isSuccess()).isTrue();
         assertThat(result.getGatewayTransactionId()).isEqualTo("pay_seq_no_abc");
+        // cancel()은 승인 때 쓴 원본 orderNo를 그대로 요구하므로 canonical 거래ID(paySeqNo)와 달라야 한다.
+        assertThat(result.getCancelReferenceId()).isEqualTo("payco_order_no_123");
     }
 
     @Test

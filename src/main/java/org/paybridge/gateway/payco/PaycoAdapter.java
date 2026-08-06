@@ -34,7 +34,9 @@ public class PaycoAdapter implements PaymentGateway {
 
             PaycoApproveResponse response = paycoClient.approve(request);
             log.info("Charge successful via PAYCO transactionId={}", response.getPaySeqNo());
-            return PaymentGatewayResult.success(response.getPaySeqNo());
+            // cancel()은 승인 때 쓴 원본 orderNo를 그대로 요구하므로 gatewayPaymentKey는 갱신하지 않는다.
+            // paySeqNo는 표시/대사(reconciliation) 전용 canonical 거래ID로만 사용한다.
+            return PaymentGatewayResult.success(payment.getGatewayPaymentKey(), response.getPaySeqNo());
         } catch (BusinessException e) {
             log.warn("Charge failed via PAYCO errorCode={}", e.getErrorCode().name());
             return PaymentGatewayResult.failure(e.getErrorCode().name(), e.getErrorCode().getMessage());

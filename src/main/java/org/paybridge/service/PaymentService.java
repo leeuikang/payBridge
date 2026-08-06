@@ -87,12 +87,16 @@ public class PaymentService {
         if (result.isSuccess()) {
             tx.execute(status -> {
                 Payment p = paymentRepository.findById(payment.getId()).orElseThrow();
+                p.recordGatewaySuccess(result.getCancelReferenceId(), result.getGatewayTransactionId());
                 p.complete();
                 orderService.confirm(payment.getOrder().getId());
                 return null;
             });
-            payment.complete(); // 반환 객체 상태 동기화 (LazyInitializationException 방지)
-            log.info("Payment completed paymentId={} orderId={}", payment.getId(), payment.getOrder().getId());
+            // 반환 객체 상태 동기화 (LazyInitializationException 방지)
+            payment.recordGatewaySuccess(result.getCancelReferenceId(), result.getGatewayTransactionId());
+            payment.complete();
+            log.info("Payment completed paymentId={} orderId={} gatewayTransactionId={}",
+                    payment.getId(), payment.getOrder().getId(), result.getGatewayTransactionId());
         } else if (result.isTransientError()) {
             // 타임아웃/네트워크 오류 — PG 처리 여부 불명확. PROCESSING 유지, 운영팀 확인 필요
             log.warn("Payment gateway transient failure paymentId={} orderId={} errorCode={} — manual review required",

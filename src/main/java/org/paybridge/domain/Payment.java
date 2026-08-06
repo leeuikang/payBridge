@@ -55,11 +55,27 @@ public class Payment {
     @Column(length = 200)
     private String gatewayPaymentKey;
 
+    /** PG가 확정한 canonical 거래ID. 표시/대사(reconciliation) 전용이며 취소 요청에는 사용하지 않는다. */
+    @Column(length = 200)
+    private String gatewayTransactionId;
+
     private LocalDateTime paidAt;
 
     public void complete() {
         this.status = PaymentStatus.COMPLETED;
         this.paidAt = LocalDateTime.now();
+    }
+
+    /**
+     * PG 승인 성공 시 게이트웨이 식별자를 반영한다.
+     * cancelReferenceId는 이후 cancel() 호출에 그대로 쓰이므로 PG사가 요구하는 값과 달라지지 않는 경우에만 갱신한다
+     * (예: NaverPay/PaycoPay는 canonical 거래ID와 취소용 식별자가 다르므로 원본 값을 그대로 유지).
+     */
+    public void recordGatewaySuccess(String cancelReferenceId, String gatewayTransactionId) {
+        if (cancelReferenceId != null) {
+            this.gatewayPaymentKey = cancelReferenceId;
+        }
+        this.gatewayTransactionId = gatewayTransactionId;
     }
 
     public void fail() {

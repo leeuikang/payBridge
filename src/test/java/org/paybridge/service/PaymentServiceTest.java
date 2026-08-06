@@ -126,7 +126,40 @@ class PaymentServiceTest {
 
         assertThat(result.getStatus()).isEqualTo(PaymentStatus.COMPLETED);
         assertThat(result.getAmount()).isEqualTo(10000);
+        assertThat(result.getGatewayPaymentKey()).isEqualTo("toss_key_123");
+        assertThat(result.getGatewayTransactionId()).isEqualTo("toss_key_123");
         verify(orderService).confirm(any());
+    }
+
+    @Test
+    void pay_취소식별자와_canonical_거래ID가_다른_PG사면_gatewayPaymentKey는_취소식별자로_반영된다() {
+        Order order = buildOrder(10000);
+        PaymentMethod paymentMethod = buildPaymentMethod(USER_ID);
+        PaymentRequest request = PaymentRequest.builder()
+                .orderId(1L)
+                .paymentMethodId(1L)
+                .amount(10000)
+                .build();
+        Payment savedPayment = Payment.builder()
+                .order(order)
+                .paymentMethod(paymentMethod)
+                .amount(10000)
+                .status(PaymentStatus.PROCESSING)
+                .gatewayPaymentKey("naver_payment_id_123")
+                .build();
+
+        given(orderService.findByIdWithUser(1L)).willReturn(order);
+        given(paymentMethodRepository.findById(1L)).willReturn(Optional.of(paymentMethod));
+        given(paymentRepository.save(any())).willReturn(savedPayment);
+        given(paymentRepository.findById(any())).willReturn(Optional.of(savedPayment));
+        given(paymentGatewayFactory.getGateway(PaymentGatewayProvider.TOSS)).willReturn(paymentGateway);
+        given(paymentGateway.charge(any())).willReturn(
+                PaymentGatewayResult.success("naver_payment_id_123", "pay_hist_id_abc"));
+
+        Payment result = paymentService.pay(USER_ID, request);
+
+        assertThat(result.getGatewayPaymentKey()).isEqualTo("naver_payment_id_123");
+        assertThat(result.getGatewayTransactionId()).isEqualTo("pay_hist_id_abc");
     }
 
     @Test

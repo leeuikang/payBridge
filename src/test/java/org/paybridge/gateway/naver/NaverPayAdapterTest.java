@@ -94,6 +94,8 @@ class NaverPayAdapterTest {
         // Assert
         assertThat(result.isSuccess()).isTrue();
         assertThat(result.getGatewayTransactionId()).isEqualTo("pay_hist_id_abc");
+        // cancel()은 승인 때 쓴 원본 paymentId를 그대로 요구하므로 canonical 거래ID(payHistId)와 달라야 한다.
+        assertThat(result.getCancelReferenceId()).isEqualTo("naver_payment_id_123");
     }
 
     @Test

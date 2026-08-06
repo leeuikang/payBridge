@@ -39,6 +39,8 @@ public class KakaoPayAdapter implements PaymentGateway {
 
             KakaoPayApproveResponse response = kakaoPayClient.approve(request);
             log.info("Charge successful via KAKAO transactionId={}", response.getTid());
+            // response.getTid()는 pg_token 없는 순수 tid이므로, 이 값으로 gatewayPaymentKey를 갱신하면
+            // 승인 이후 불필요해진 1회성 pg_token이 자연스럽게 제거된다. cancel()이 요구하는 값과도 동일하다.
             return PaymentGatewayResult.success(response.getTid());
         } catch (BusinessException e) {
             log.warn("Charge failed via KAKAO errorCode={}", e.getErrorCode().name());

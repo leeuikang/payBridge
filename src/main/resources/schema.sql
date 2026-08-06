@@ -54,6 +54,7 @@ CREATE TABLE IF NOT EXISTS payments (
     amount            INT         NOT NULL,
     status                VARCHAR(20)  NOT NULL,
     gateway_payment_key   VARCHAR(200),
+    gateway_transaction_id VARCHAR(200),
     paid_at               DATETIME,
     created_at        DATETIME    NOT NULL,
     updated_at        DATETIME    NOT NULL,

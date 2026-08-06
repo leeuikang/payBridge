@@ -52,6 +52,40 @@ class PaymentTest {
     }
 
     @Test
+    void recordGatewaySuccess_호출하면_취소식별자와_canonical_거래ID가_반영된다() {
+        // Arrange
+        Payment payment = Payment.builder()
+                .amount(10000)
+                .status(PaymentStatus.PROCESSING)
+                .gatewayPaymentKey("original_key")
+                .build();
+
+        // Act
+        payment.recordGatewaySuccess("original_key", "canonical_tx_id");
+
+        // Assert
+        assertThat(payment.getGatewayPaymentKey()).isEqualTo("original_key");
+        assertThat(payment.getGatewayTransactionId()).isEqualTo("canonical_tx_id");
+    }
+
+    @Test
+    void recordGatewaySuccess_cancelReferenceId가_null이면_gatewayPaymentKey는_유지된다() {
+        // Arrange
+        Payment payment = Payment.builder()
+                .amount(10000)
+                .status(PaymentStatus.PROCESSING)
+                .gatewayPaymentKey("original_key")
+                .build();
+
+        // Act
+        payment.recordGatewaySuccess(null, "canonical_tx_id");
+
+        // Assert
+        assertThat(payment.getGatewayPaymentKey()).isEqualTo("original_key");
+        assertThat(payment.getGatewayTransactionId()).isEqualTo("canonical_tx_id");
+    }
+
+    @Test
     void requestRefund_호출하면_상태가_REFUND_REQUESTED가_된다() {
         // Arrange
         Payment payment = buildPayment(PaymentStatus.COMPLETED);

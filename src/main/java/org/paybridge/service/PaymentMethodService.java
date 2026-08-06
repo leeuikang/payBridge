@@ -47,7 +47,7 @@ public class PaymentMethodService {
                 .user(user)
                 .type(request.getType())
                 .gatewayProvider(request.getGatewayProvider())
-                .maskedNumber(request.getCardNumber() != null ? maskNumber(request.getCardNumber()) : null)
+                .maskedNumber(resolveMaskedNumber(request))
                 .bankCode(request.getBankCode())
                 .isDefault(isDefault)
                 .build());
@@ -97,6 +97,11 @@ public class PaymentMethodService {
             }
             default -> { }
         }
+    }
+
+    private String resolveMaskedNumber(PaymentMethodRequest request) {
+        String number = request.getCardNumber() != null ? request.getCardNumber() : request.getAccountNumber();
+        return number != null ? maskNumber(number) : null;
     }
 
     private PaymentMethod findByIdWithUser(Long paymentMethodId) {

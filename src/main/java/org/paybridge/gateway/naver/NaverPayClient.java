@@ -2,6 +2,7 @@ package org.paybridge.gateway.naver;
 
 import org.paybridge.exception.BusinessException;
 import org.paybridge.exception.ErrorCode;
+import org.paybridge.gateway.GatewayHttpClientFactory;
 import org.paybridge.gateway.naver.dto.NaverPayApproveRequest;
 import org.paybridge.gateway.naver.dto.NaverPayApproveResponse;
 import org.paybridge.gateway.naver.dto.NaverPayCancelRequest;
@@ -23,6 +24,7 @@ public class NaverPayClient {
             @Value("${naver.api.base-url:https://apis.naver.com}") String baseUrl) {
         this.restClient = RestClient.builder()
                 .baseUrl(baseUrl)
+                .requestFactory(GatewayHttpClientFactory.create())
                 .defaultHeader("X-Naver-Client-Id", clientId)
                 .defaultHeader("X-Naver-Client-Secret", clientSecret)
                 .build();

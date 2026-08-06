@@ -2,6 +2,7 @@ package org.paybridge.gateway.nice;
 
 import org.paybridge.exception.BusinessException;
 import org.paybridge.exception.ErrorCode;
+import org.paybridge.gateway.GatewayHttpClientFactory;
 import org.paybridge.gateway.nice.dto.NicePayApproveRequest;
 import org.paybridge.gateway.nice.dto.NicePayApproveResponse;
 import org.paybridge.gateway.nice.dto.NicePayCancelRequest;
@@ -28,6 +29,7 @@ public class NicePayClient {
                 .encodeToString((clientId + ":" + secretKey).getBytes(StandardCharsets.UTF_8));
         this.restClient = RestClient.builder()
                 .baseUrl(baseUrl)
+                .requestFactory(GatewayHttpClientFactory.create())
                 .defaultHeader("Authorization", "Basic " + credentials)
                 .build();
     }

@@ -2,6 +2,7 @@ package org.paybridge.gateway.payco;
 
 import org.paybridge.exception.BusinessException;
 import org.paybridge.exception.ErrorCode;
+import org.paybridge.gateway.GatewayHttpClientFactory;
 import org.paybridge.gateway.payco.dto.PaycoApproveRequest;
 import org.paybridge.gateway.payco.dto.PaycoApproveResponse;
 import org.paybridge.gateway.payco.dto.PaycoCancelRequest;
@@ -23,6 +24,7 @@ public class PaycoClient {
             @Value("${payco.api.base-url:https://api.payco.com}") String baseUrl) {
         this.restClient = RestClient.builder()
                 .baseUrl(baseUrl)
+                .requestFactory(GatewayHttpClientFactory.create())
                 .defaultHeader("X-Payco-Client-Id", clientId)
                 .defaultHeader("X-Payco-Client-Secret", clientSecret)
                 .build();

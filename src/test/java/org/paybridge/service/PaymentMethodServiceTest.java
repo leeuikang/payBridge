@@ -2,6 +2,7 @@ package org.paybridge.service;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -121,6 +122,37 @@ class PaymentMethodServiceTest {
 
         // Assert
         assertThat(result.getMaskedNumber()).isEqualTo("************1234");
+    }
+
+    @Test
+    void register_BANK_TRANSFER_타입_등록시_계좌번호가_마스킹된다() {
+        // Arrange
+        User user = buildUser();
+        PaymentMethodRequest request = PaymentMethodRequest.builder()
+                .type(PaymentMethodType.BANK_TRANSFER)
+                .gatewayProvider(PaymentGatewayProvider.TOSS)
+                .bankCode("004")
+                .accountNumber("110123456789")
+                .isDefault(false)
+                .build();
+        PaymentMethod savedPaymentMethod = PaymentMethod.builder()
+                .type(PaymentMethodType.BANK_TRANSFER)
+                .gatewayProvider(PaymentGatewayProvider.TOSS)
+                .maskedNumber("********6789")
+                .bankCode("004")
+                .isDefault(false)
+                .build();
+
+        given(userService.findById(1L)).willReturn(user);
+        given(paymentMethodRepository.save(any())).willReturn(savedPaymentMethod);
+
+        // Act
+        paymentMethodService.register(1L, request);
+
+        // Assert
+        ArgumentCaptor<PaymentMethod> captor = ArgumentCaptor.forClass(PaymentMethod.class);
+        then(paymentMethodRepository).should().save(captor.capture());
+        assertThat(captor.getValue().getMaskedNumber()).isEqualTo("********6789");
     }
 
     @Test

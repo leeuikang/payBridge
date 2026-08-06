@@ -2,6 +2,7 @@ package org.paybridge.gateway.toss;
 
 import org.paybridge.exception.BusinessException;
 import org.paybridge.exception.ErrorCode;
+import org.paybridge.gateway.GatewayHttpClientFactory;
 import org.paybridge.gateway.toss.dto.TossCancelRequest;
 import org.paybridge.gateway.toss.dto.TossCancelResponse;
 import org.paybridge.gateway.toss.dto.TossPaymentConfirmRequest;
@@ -27,6 +28,7 @@ public class TossPaymentsClient {
                 .encodeToString((secretKey + ":").getBytes(StandardCharsets.UTF_8));
         this.restClient = RestClient.builder()
                 .baseUrl(baseUrl)
+                .requestFactory(GatewayHttpClientFactory.create())
                 .defaultHeader("Authorization", "Basic " + credentials)
                 .build();
     }

@@ -2,6 +2,7 @@ package org.paybridge.gateway.kakao;
 
 import org.paybridge.exception.BusinessException;
 import org.paybridge.exception.ErrorCode;
+import org.paybridge.gateway.GatewayHttpClientFactory;
 import org.paybridge.gateway.kakao.dto.KakaoCancelRequest;
 import org.paybridge.gateway.kakao.dto.KakaoCancelResponse;
 import org.paybridge.gateway.kakao.dto.KakaoPayApproveRequest;
@@ -27,6 +28,7 @@ public class KakaoPayClient {
         this.cid = cid;
         this.restClient = RestClient.builder()
                 .baseUrl(baseUrl)
+                .requestFactory(GatewayHttpClientFactory.create())
                 .defaultHeader("Authorization", "KakaoAK " + adminKey)
                 .build();
     }

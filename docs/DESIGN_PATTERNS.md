@@ -226,7 +226,7 @@ public class TossWebhookService {
 | 서비스에서 직접 외부 API 호출 | 테스트 어려움, 높은 결합도 | Adapter 패턴으로 추상화 |
 | 엔티티에 비즈니스 로직 없음 (Anemic Domain) | 도메인 로직이 Service에 산재 | 도메인 객체에 로직 이동 |
 | 소유권 검증 누락 | 타인 리소스 무단 접근 | Service 레이어에서 userId 비교 후 ACCESS_DENIED |
-| N+1 쿼리 | 루프 안에서 연관 엔티티 lazy load | JOIN FETCH 쿼리 (`findByIdWithDetails`, `findByUserIdWithItems`) |
+| N+1 쿼리 | 루프 안에서 연관 엔티티 lazy load | JOIN FETCH 쿼리 (`findByIdWithDetails`, `findByIdInWithItems`) |
 | 매직 넘버/문자열 | 의미 불명확, 변경 어려움 | `GatewayConstants` 등 상수 클래스 사용 |
 | Controller에서 userId 직접 수신 | 위조 가능, 보안 취약 | `@AuthenticationPrincipal`로 인증된 userId 사용 |
 

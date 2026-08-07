@@ -79,6 +79,17 @@ orderId 캡처                                    즉시 커밋 (불일치 방�
 **기존 방식의 문제 해결:** Tx2 내에서만 DB 변경이 일어나므로,
 PG 취소 성공 후 DB 업데이트가 단일 트랜잭션으로 원자적으로 커밋됩니다.
 
+**참고 — `cancel()`은 왜 `transientFailure()`를 구분하지 않는가:** 5개 어댑터의 `cancel()`은
+예외 발생 시 원인(타임아웃/연결 불가 vs 명확한 거절)과 무관하게 전부 `failure()`를 반환하고,
+`PaymentService.cancel()`은 `!result.isSuccess()`이면 바로 `PAYMENT_GATEWAY_ERROR`(502)를 던진다.
+`pay()`와 달리 의도적인 단순화다 — `cancel()`은 PG 호출이 성공한 경우에만 Tx2에서 DB를 변경하고
+(`payment.cancel()` + `orderService.cancel()`), 실패든 타임아웃이든 Tx2 자체를 실행하지 않으므로
+"불명확한 상태를 잘못된 확정 상태로 기록"할 위험이 애초에 없다. 즉 `pay()`에서 `transientFailure()`가
+막아주는 문제(PROCESSING을 섣불리 FAILED로 확정)가 `cancel()`에는 발생하지 않는다.
+다만 현재는 타임아웃과 명확한 거절을 모두 502로 응답하므로, 클라이언트/운영팀이 "재시도 가능한 지연"과
+"확정된 실패"를 구분하지 못한다는 한계는 남아 있다. 이를 구분하려면 `transientFailure()` 도입 후
+504로 분리 응답하는 것을 검토할 수 있으나, DB 상태 정합성 관점에서는 현재도 안전하다.
+
 ---
 
 ## 3. 결제 상태 전이 (변경 후)

@@ -14,6 +14,8 @@ import org.paybridge.security.UserPrincipal;
 import org.paybridge.service.OrderService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers;
@@ -135,16 +137,19 @@ class OrderControllerTest {
     @Test
     void findByUserId_인증된유저의주문목록을반환한다() throws Exception {
         // Arrange
-        given(orderService.findByUserId(1L)).willReturn(List.of(
+        List<Order> orders = List.of(
                 buildOrder(OrderStatus.PENDING),
                 buildOrder(OrderStatus.CONFIRMED)
-        ));
+        );
+        given(orderService.findByUserId(eq(1L), any()))
+                .willReturn(new PageImpl<>(orders, PageRequest.of(0, 20), orders.size()));
 
         // Act & Assert
         mockMvc.perform(get("/api/v1/orders")
                         .with(user(principal)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.length()").value(2));
+                .andExpect(jsonPath("$.data.content.length()").value(2))
+                .andExpect(jsonPath("$.data.totalElements").value(2));
     }
 
     @Test

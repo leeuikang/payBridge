@@ -10,10 +10,16 @@ import org.paybridge.dto.request.OrderRequest;
 import org.paybridge.exception.BusinessException;
 import org.paybridge.exception.ErrorCode;
 import org.paybridge.repository.OrderRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -30,8 +36,18 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
-    public List<Order> findByUserId(Long userId) {
-        return orderRepository.findByUserIdWithItems(userId);
+    public Page<Order> findByUserId(Long userId, Pageable pageable) {
+        Page<Order> page = orderRepository.findByUserId(userId, pageable);
+        List<Long> ids = page.getContent().stream().map(Order::getId).toList();
+        if (ids.isEmpty()) {
+            return page;
+        }
+        // findByUserId(Pageable)로 확정된 ID만 findByIdInWithItems로 재조회 —
+        // 컬렉션 fetch join과 페이징을 함께 쓰면 Hibernate가 페이지 전체를 메모리에서 잘라내므로 우회
+        Map<Long, Order> ordersWithItems = orderRepository.findByIdInWithItems(ids).stream()
+                .collect(Collectors.toMap(Order::getId, Function.identity()));
+        List<Order> content = ids.stream().map(ordersWithItems::get).toList();
+        return new PageImpl<>(content, pageable, page.getTotalElements());
     }
 
     @Transactional

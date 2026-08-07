@@ -8,8 +8,12 @@ import lombok.RequiredArgsConstructor;
 import org.paybridge.dto.request.OrderRequest;
 import org.paybridge.dto.response.ApiResponse;
 import org.paybridge.dto.response.OrderResponse;
+import org.paybridge.dto.response.PageResponse;
 import org.paybridge.security.UserPrincipal;
 import org.paybridge.service.OrderService;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -20,8 +24,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 @Tag(name = "Order", description = "주문 관리 API")
 @RestController
@@ -59,17 +61,17 @@ public class OrderController {
         return ResponseEntity.ok(ApiResponse.ok(response));
     }
 
-    @Operation(summary = "사용자별 주문 목록 조회", description = "사용자 ID로 전체 주문 목록을 조회합니다.")
+    @Operation(summary = "사용자별 주문 목록 조회", description = "사용자 ID로 주문 목록을 페이지 단위로 조회합니다.")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "조회 성공"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "사용자를 찾을 수 없음")
     })
     @GetMapping
-    public ResponseEntity<ApiResponse<List<OrderResponse>>> findByUserId(
-            @AuthenticationPrincipal UserPrincipal principal) {
-        List<OrderResponse> response = orderService.findByUserId(principal.getId()).stream()
-                .map(OrderResponse::from)
-                .toList();
+    public ResponseEntity<ApiResponse<PageResponse<OrderResponse>>> findByUserId(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+        PageResponse<OrderResponse> response = PageResponse.from(
+                orderService.findByUserId(principal.getId(), pageable).map(OrderResponse::from));
         return ResponseEntity.ok(ApiResponse.ok(response));
     }
 

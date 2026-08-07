@@ -182,9 +182,13 @@ Optional<Order> findByIdWithUser(@Param("id") Long id);
 @Query("SELECT o FROM Order o JOIN FETCH o.user LEFT JOIN FETCH o.orderItems WHERE o.id = :id")
 Optional<Order> findByIdWithDetails(@Param("id") Long id);
 
-// 목록 조회 (N+1 방지, DISTINCT로 카르테시안 곱 제거)
-@Query("SELECT DISTINCT o FROM Order o JOIN FETCH o.user LEFT JOIN FETCH o.orderItems WHERE o.user.id = :userId")
-List<Order> findByUserIdWithItems(@Param("userId") Long userId);
+// 목록 페이지 조회 (컬렉션 fetch join과 페이징을 함께 쓰면 Hibernate가 메모리에서 페이징하므로,
+// 이 쿼리는 orderItems 없이 ID만 페이지 단위로 확정한다)
+Page<Order> findByUserId(Long userId, Pageable pageable);
+
+// 위에서 확정된 페이지의 ID로 User + OrderItems를 재조회 (N+1 방지, DISTINCT로 카르테시안 곱 제거)
+@Query("SELECT DISTINCT o FROM Order o JOIN FETCH o.user LEFT JOIN FETCH o.orderItems WHERE o.id IN :ids")
+List<Order> findByIdInWithItems(@Param("ids") List<Long> ids);
 ```
 
 ### PaymentRepository

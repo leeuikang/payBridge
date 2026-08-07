@@ -13,6 +13,11 @@ import org.paybridge.dto.request.OrderRequest;
 import org.paybridge.exception.BusinessException;
 import org.paybridge.exception.ErrorCode;
 import org.paybridge.repository.OrderRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 import java.util.Optional;
@@ -21,6 +26,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
 class OrderServiceTest {
@@ -83,6 +90,44 @@ class OrderServiceTest {
         // Assert
         assertThat(result.getTotalAmount()).isEqualTo(10000);
         assertThat(result.getStatus()).isEqualTo(OrderStatus.PENDING);
+    }
+
+    @Test
+    void findByUserId_주문목록을_페이지로_반환하며_원래_페이지순서를_유지한다() {
+        // Arrange
+        User user = User.builder().id(1L).email("test@example.com").name("홍길동").password("encoded").build();
+        Order order1 = Order.builder().user(user).status(OrderStatus.PENDING).totalAmount(10000).shippingAddress("서울").build();
+        ReflectionTestUtils.setField(order1, "id", 1L);
+        Order order2 = Order.builder().user(user).status(OrderStatus.CONFIRMED).totalAmount(20000).shippingAddress("서울").build();
+        ReflectionTestUtils.setField(order2, "id", 2L);
+
+        Pageable pageable = PageRequest.of(0, 20);
+        given(orderRepository.findByUserId(1L, pageable))
+                .willReturn(new PageImpl<>(List.of(order1, order2), pageable, 2));
+        // 아이템 fetch join 재조회 결과가 다른 순서로 와도 원래 페이지 순서를 유지해야 함
+        given(orderRepository.findByIdInWithItems(List.of(1L, 2L))).willReturn(List.of(order2, order1));
+
+        // Act
+        Page<Order> result = orderService.findByUserId(1L, pageable);
+
+        // Assert
+        assertThat(result.getContent()).containsExactly(order1, order2);
+        assertThat(result.getTotalElements()).isEqualTo(2);
+    }
+
+    @Test
+    void findByUserId_결과가_없으면_아이템_재조회를_생략한다() {
+        // Arrange
+        Pageable pageable = PageRequest.of(0, 20);
+        given(orderRepository.findByUserId(1L, pageable))
+                .willReturn(new PageImpl<>(List.of(), pageable, 0));
+
+        // Act
+        Page<Order> result = orderService.findByUserId(1L, pageable);
+
+        // Assert
+        assertThat(result.getContent()).isEmpty();
+        verify(orderRepository, never()).findByIdInWithItems(any());
     }
 
     @Test

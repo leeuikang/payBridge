@@ -124,7 +124,8 @@ class OrderIntegrationTest {
         mockMvc.perform(get("/api/v1/orders")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.length()").value(2));
+                .andExpect(jsonPath("$.data.content.length()").value(2))
+                .andExpect(jsonPath("$.data.totalElements").value(2));
     }
 
     @Test

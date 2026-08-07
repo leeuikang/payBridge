@@ -235,7 +235,8 @@ Controller에서는 `@AuthenticationPrincipal UserPrincipal principal`로 userId
 |-------------------|------|
 | `OrderRepository.findByIdWithUser` | 소유권 확인 (User만 필요) |
 | `OrderRepository.findByIdWithDetails` | 단건 조회 응답 (User + OrderItems) |
-| `OrderRepository.findByUserIdWithItems` | 목록 조회 (N+1 방지, DISTINCT 포함) |
+| `OrderRepository.findByUserId(Pageable)` | 목록 페이지 조회 (ID만, 컬렉션 fetch join 없음 — 페이징과 충돌 방지) |
+| `OrderRepository.findByIdInWithItems` | 위에서 확정된 페이지의 ID로 User + OrderItems 재조회 (N+1 방지, DISTINCT 포함) |
 | `PaymentRepository.findByIdWithUser` | 결제 소유권 확인 (PaymentMethod → User) |
 | `PaymentRepository.findByIdWithPaymentMethod` | 결제 상세 조회 |
 

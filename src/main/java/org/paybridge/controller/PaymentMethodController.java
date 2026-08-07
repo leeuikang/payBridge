@@ -63,6 +63,7 @@ public class PaymentMethodController {
     @Operation(summary = "기본 결제수단 설정", description = "특정 결제수단을 기본 결제수단으로 설정합니다. 기존 기본 결제수단은 자동 해제됩니다.")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "설정 성공"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "다른 사용자의 결제수단"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "결제수단을 찾을 수 없음")
     })
     @PatchMapping("/{id}/default")
@@ -76,6 +77,7 @@ public class PaymentMethodController {
     @Operation(summary = "결제수단 삭제", description = "등록된 결제수단을 삭제합니다.")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "삭제 성공"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "다른 사용자의 결제수단"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "결제수단을 찾을 수 없음")
     })
     @DeleteMapping("/{id}")

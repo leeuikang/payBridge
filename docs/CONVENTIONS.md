@@ -137,7 +137,7 @@ private PaymentRepository paymentRepository;
 - 민감 정보(비밀번호, 카드번호 전체, JWT 토큰 값) 로그 출력 금지
 - 파라미터는 `key=value` 형식으로 포함: `orderId={}`, `userId={}`
 - `catch (Exception e)`에서 stacktrace가 필요한 경우 `log.warn("...", e)` 형태로 포함
-- Controller 계층에는 로그를 추가하지 않음 (Service에서 충분히 커버됨)
+- Controller 계층에는 로그를 추가하지 않음 (Service에서 충분히 커버됨). 단, `WebhookController`는 예외 — 서명 검증 실패를 `WARN`으로 로깅 (Service 진입 전에 걸러지는 요청이라 Service 레이어 로그로 대체 불가)
 - PG사 Client 클래스에는 로그를 추가하지 않음 (HTTP 레벨에서 Observable)
 
 ---

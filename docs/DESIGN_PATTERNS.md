@@ -134,7 +134,7 @@ public class PaymentGatewayFactory {
         return gateways.stream()
                 .filter(g -> g.supports(provider))
                 .findFirst()
-                .orElseThrow(() -> new BusinessException(ErrorCode.UNSUPPORTED_GATEWAY));
+                .orElseThrow(() -> new BusinessException(ErrorCode.UNSUPPORTED_PAYMENT_GATEWAY));
     }
 }
 
@@ -185,20 +185,24 @@ public class NotificationHandler {
 각 PG사의 웹훅은 `WebhookController` → `{PG사}WebhookService` 구조로 처리합니다.
 
 ```java
-// WebhookController — 서명 검증 후 Service 위임
+// WebhookController — 5개 PG사 엔드포인트가 공통 handleWebhook()으로 위임 (서명 검증 로직 중복 제거)
 @PostMapping("/toss")
 public ResponseEntity<Void> handleToss(
         @RequestHeader(value = "TossPayments-Signature", required = false) String signature,
         HttpServletRequest request) throws Exception {
+    return handleWebhook("TOSS", webhookSecretKey, signature, request,
+            TossWebhookPayload.class, tossWebhookService::handle);
+}
 
+private <T> ResponseEntity<Void> handleWebhook(
+        String provider, String secretKey, String signature,
+        HttpServletRequest request, Class<T> payloadType, Consumer<T> handler) throws Exception {
     byte[] rawBody = request.getInputStream().readAllBytes();
-    if (!webhookSecretKey.isBlank() && !verifySignature(webhookSecretKey, signature, rawBody)) {
-        log.warn("Webhook signature verification failed provider=TOSS");
+    if (!secretKey.isBlank() && !verifySignature(secretKey, signature, rawBody)) {
+        log.warn("Webhook signature verification failed provider={}", provider);
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
     }
-
-    TossWebhookPayload payload = objectMapper.readValue(rawBody, TossWebhookPayload.class);
-    tossWebhookService.handle(payload);
+    handler.accept(objectMapper.readValue(rawBody, payloadType));
     return ResponseEntity.ok().build();
 }
 

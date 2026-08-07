@@ -161,12 +161,15 @@ CREATE TABLE payments (
 
 ## 인덱스 전략
 
+`schema.sql`에 실제로 생성되는 인덱스는 아래 두 개뿐이다(`UNIQUE KEY` 제약이 곧 인덱스).
+
 | 테이블 | 인덱스 컬럼 | 이유 |
 |--------|-------------|------|
-| `users` | `email` (UNIQUE) | 로그인 시 이메일로 조회 |
-| `payments` | `order_id` (UNIQUE) | 주문별 결제 단건 조회 |
-| `orders` | `user_id` | 사용자 주문 목록 조회 |
-| `payment_methods` | `user_id` | 사용자 결제수단 목록 조회 |
+| `users` | `email` (UNIQUE, `uq_users_email`) | 로그인 시 이메일로 조회 |
+| `payments` | `order_id` (UNIQUE, `uq_payments_order_id`) | 주문별 결제 단건 조회, 중복 결제 방지 |
+
+`orders.user_id`, `payment_methods.user_id`는 FK 제약만 걸려 있고 별도 인덱스는 생성되지 않는다.
+사용자별 주문/결제수단 목록 조회(`findByUserId`)가 빈번해지면 `CREATE INDEX idx_orders_user_id ON orders(user_id)` 등 추가를 검토한다.
 
 ---
 
@@ -196,6 +199,34 @@ List<Order> findByIdInWithItems(@Param("ids") List<Long> ids);
 // 결제 소유권 확인 (PaymentMethod → User 체인 JOIN FETCH)
 @Query("SELECT p FROM Payment p JOIN FETCH p.paymentMethod pm JOIN FETCH pm.user WHERE p.id = :id")
 Optional<Payment> findByIdWithUser(@Param("id") Long id);
+
+// 주문에 대한 결제 존재 여부 확인 (pay() 중복 결제 방지)
+Optional<Payment> findByOrderId(Long orderId);
+
+// 상태별 조회 (운영팀이 PROCESSING 장기 미해결 건 등을 조회할 때 사용)
+List<Payment> findByStatus(PaymentStatus status);
+```
+
+### PaymentMethodRepository
+```java
+List<PaymentMethod> findByUserId(Long userId);
+
+// 기본 결제수단 일괄 해제 (동시성 이슈 방지를 위해 단일 UPDATE로 처리)
+@Modifying
+@Query("UPDATE PaymentMethod pm SET pm.isDefault = false WHERE pm.user.id = :userId")
+void clearDefaultByUserId(@Param("userId") Long userId);
+
+// 소유권 확인 (User JOIN FETCH)
+@Query("SELECT pm FROM PaymentMethod pm JOIN FETCH pm.user WHERE pm.id = :id")
+Optional<PaymentMethod> findByIdWithUser(@Param("id") Long id);
+```
+
+### UserRepository
+```java
+Optional<User> findByEmail(String email);
+
+// 회원가입 시 이메일 중복 확인
+boolean existsByEmail(String email);
 ```
 
 ---

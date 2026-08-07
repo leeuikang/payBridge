@@ -63,8 +63,7 @@ public class OrderController {
 
     @Operation(summary = "사용자별 주문 목록 조회", description = "사용자 ID로 주문 목록을 페이지 단위로 조회합니다.")
     @ApiResponses({
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "조회 성공"),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "사용자를 찾을 수 없음")
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "조회 성공")
     })
     @GetMapping
     public ResponseEntity<ApiResponse<PageResponse<OrderResponse>>> findByUserId(

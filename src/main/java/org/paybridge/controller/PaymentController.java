@@ -34,7 +34,10 @@ public class PaymentController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "결제 성공"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "결제 금액 불일치 또는 유효하지 않은 입력값"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "다른 사용자의 주문 또는 결제수단"),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "주문 또는 결제수단을 찾을 수 없음")
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "주문 또는 결제수단을 찾을 수 없음"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "이미 결제가 진행 중이거나 완료된 주문"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "502", description = "PG사 명확한 실패 응답"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "504", description = "PG사 타임아웃 — 처리 결과 불명확, 재시도하지 말고 상태 확인 필요")
     })
     @PostMapping
     public ResponseEntity<ApiResponse<PaymentResponse>> pay(
@@ -63,7 +66,8 @@ public class PaymentController {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "결제 취소 성공"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "이미 취소되었거나 완료된 결제"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "다른 사용자의 결제"),
-            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "결제 정보를 찾을 수 없음")
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "결제 정보를 찾을 수 없음"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "502", description = "PG사 취소 요청 실패")
     })
     @PatchMapping("/{id}/cancel")
     public ResponseEntity<ApiResponse<Void>> cancel(

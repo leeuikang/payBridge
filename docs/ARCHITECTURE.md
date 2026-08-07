@@ -116,7 +116,8 @@ org.paybridge
 │   ├── PaymentGateway.java                    # charge / cancel / supports 공통 인터페이스
 │   ├── PaymentGatewayFactory.java             # Provider별 Adapter 선택
 │   ├── PaymentGatewayResult.java
-│   ├── GatewayConstants.java                  # 공통 상수 (취소 사유, 면세 금액 등)
+│   ├── GatewayConstants.java                  # 공통 상수 (취소 사유, 면세 금액, connect/read timeout 등)
+│   ├── GatewayHttpClientFactory.java          # 5개 Client 공통 RestClient 요청 팩토리 (connect/read timeout 적용)
 │   ├── toss/
 │   │   ├── TossPaymentsAdapter.java
 │   │   ├── TossPaymentsClient.java
@@ -168,8 +169,8 @@ org.paybridge
 | PATCH | `/api/v1/orders/{id}/cancel` | 주문 취소 | 필요 (본인만) |
 | POST | `/api/v1/payments` | 결제 처리 | 필요 |
 | GET | `/api/v1/payments/{id}` | 결제 단건 조회 | 필요 (본인만) |
-| POST | `/api/v1/payments/{id}/cancel` | 결제 취소 | 필요 (본인만) |
-| POST | `/api/v1/payments/{id}/refund` | 환불 요청 | 필요 (본인만) |
+| PATCH | `/api/v1/payments/{id}/cancel` | 결제 취소 | 필요 (본인만) |
+| PATCH | `/api/v1/payments/{id}/refund` | 환불 요청 | 필요 (본인만) |
 | POST | `/api/v1/payment-methods` | 결제수단 등록 | 필요 |
 | GET | `/api/v1/payment-methods` | 내 결제수단 목록 | 필요 |
 | DELETE | `/api/v1/payment-methods/{id}` | 결제수단 삭제 | 필요 (본인만) |
@@ -238,7 +239,6 @@ Controller에서는 `@AuthenticationPrincipal UserPrincipal principal`로 userId
 | `OrderRepository.findByUserId(Pageable)` | 목록 페이지 조회 (ID만, 컬렉션 fetch join 없음 — 페이징과 충돌 방지) |
 | `OrderRepository.findByIdInWithItems` | 위에서 확정된 페이지의 ID로 User + OrderItems 재조회 (N+1 방지, DISTINCT 포함) |
 | `PaymentRepository.findByIdWithUser` | 결제 소유권 확인 (PaymentMethod → User) |
-| `PaymentRepository.findByIdWithPaymentMethod` | 결제 상세 조회 |
 
 ---
 

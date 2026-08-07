@@ -1,6 +1,9 @@
 package org.paybridge.controller;
 
 import tools.jackson.databind.ObjectMapper;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.paybridge.gateway.kakao.dto.KakaoPayWebhookPayload;
@@ -30,6 +33,7 @@ import java.security.MessageDigest;
 import java.util.Base64;
 import java.util.function.Consumer;
 
+@Tag(name = "Webhook", description = "PG사 웹훅 수신 API — HMAC-SHA256 서명 검증 (secret-key 미설정 시 로컬 개발용으로 검증 생략)")
 @Slf4j
 @RestController
 @RequestMapping("/api/v1/webhooks")
@@ -73,6 +77,11 @@ public class WebhookController {
         }
     }
 
+    @Operation(summary = "TOSS 웹훅 수신", description = "TossPayments-Signature 헤더의 HMAC 서명을 검증한 뒤 결제 상태를 반영합니다.")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "처리 성공 (중복/무시된 이벤트 포함)"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "서명 검증 실패")
+    })
     @PostMapping("/toss")
     public ResponseEntity<Void> handleToss(
             @RequestHeader(value = "TossPayments-Signature", required = false) String signature,
@@ -81,6 +90,11 @@ public class WebhookController {
                 TossWebhookPayload.class, tossWebhookService::handle);
     }
 
+    @Operation(summary = "KakaoPay 웹훅 수신", description = "Kakao-Signature 헤더의 HMAC 서명을 검증한 뒤 결제 상태를 반영합니다.")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "처리 성공 (중복/무시된 이벤트 포함)"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "서명 검증 실패")
+    })
     @PostMapping("/kakao")
     public ResponseEntity<Void> handleKakao(
             @RequestHeader(value = "Kakao-Signature", required = false) String signature,
@@ -89,6 +103,11 @@ public class WebhookController {
                 KakaoPayWebhookPayload.class, kakaoPayWebhookService::handle);
     }
 
+    @Operation(summary = "NicePay 웹훅 수신", description = "Nice-Signature 헤더의 HMAC 서명을 검증한 뒤 결제 상태를 반영합니다.")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "처리 성공 (중복/무시된 이벤트 포함)"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "서명 검증 실패")
+    })
     @PostMapping("/nice")
     public ResponseEntity<Void> handleNice(
             @RequestHeader(value = "Nice-Signature", required = false) String signature,
@@ -97,6 +116,11 @@ public class WebhookController {
                 NicePayWebhookPayload.class, nicePayWebhookService::handle);
     }
 
+    @Operation(summary = "NaverPay 웹훅 수신", description = "Naver-Signature 헤더의 HMAC 서명을 검증한 뒤 결제 상태를 반영합니다.")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "처리 성공 (중복/무시된 이벤트 포함)"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "서명 검증 실패")
+    })
     @PostMapping("/naver")
     public ResponseEntity<Void> handleNaver(
             @RequestHeader(value = "Naver-Signature", required = false) String signature,
@@ -105,6 +129,11 @@ public class WebhookController {
                 NaverPayWebhookPayload.class, naverPayWebhookService::handle);
     }
 
+    @Operation(summary = "PAYCO 웹훅 수신", description = "Payco-Signature 헤더의 HMAC 서명을 검증한 뒤 결제 상태를 반영합니다.")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "처리 성공 (중복/무시된 이벤트 포함)"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "서명 검증 실패")
+    })
     @PostMapping("/payco")
     public ResponseEntity<Void> handlePayco(
             @RequestHeader(value = "Payco-Signature", required = false) String signature,

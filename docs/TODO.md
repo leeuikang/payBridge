@@ -38,7 +38,7 @@ DB 연결 및 JPA 설정. 엔티티 작성 후 바로 진행.
 엔티티 기반으로 작성.
 
 - [x] `repository/UserRepository.java`
-- [x] `repository/OrderRepository.java` — findByIdWithUser, findByIdWithDetails, findByUserIdWithItems JOIN FETCH 쿼리 포함
+- [x] `repository/OrderRepository.java` — findByIdWithUser, findByIdWithDetails, findByIdInWithItems JOIN FETCH 쿼리 포함 (2026-08-07: findByUserIdWithItems → 페이지네이션 도입으로 findByUserId(Pageable) + findByIdInWithItems 2단계로 교체)
 - [x] `repository/PaymentRepository.java` — findByIdWithUser, findByIdWithPaymentMethod JOIN FETCH 쿼리 포함
 - [x] `repository/PaymentMethodRepository.java`
 
@@ -187,8 +187,8 @@ DB 연결 및 JPA 설정. 엔티티 작성 후 바로 진행.
 - [x] `UserController.PATCH /{id}/deactivate` — `@AuthenticationPrincipal` 추가, 소유권 검증
 
 ### 성능 (Major)
-- [x] `OrderRepository` — `findByIdWithDetails`, `findByUserIdWithItems` JOIN FETCH 쿼리 추가
-- [x] `OrderService.findByUserId` — `findByUserIdWithItems`로 교체 (N+1 방지)
+- [x] `OrderRepository` — `findByIdWithDetails`, `findByIdInWithItems` JOIN FETCH 쿼리 추가
+- [x] `OrderService.findByUserId` — `findByIdInWithItems`로 교체 (N+1 방지), 2026-08-07 페이지네이션 추가
 - [x] `OrderService.findByIdWithOwnershipCheck` — 신규 메서드 (User + OrderItems 한 번에 로드)
 - [x] `PaymentRepository.findByIdWithUser` — PaymentMethod → User 체인 JOIN FETCH
 

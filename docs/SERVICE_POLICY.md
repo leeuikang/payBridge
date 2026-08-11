@@ -114,6 +114,7 @@ PROCESSING
 ```
 
 ### 결제 처리 정책
+- `PENDING` 상태인 주문만 결제 가능 (그 외 `400 ORDER_NOT_PAYABLE`) — 취소·확정된 주문에 대한 결제를 차단해 `CANCELLED` 주문이 결제 성공 시 `CONFIRMED`로 되살아나는 것을 방지
 - 결제 요청 시 금액(`amount`)이 주문 금액(`order.totalAmount`)과 일치해야 함 (불일치 시 `400 INVALID_PAYMENT_AMOUNT`)
 - 결제 성공 시 주문 상태 자동 `CONFIRMED`
 - 결제 실패 (카드 거절 등 명확한 실패) 시 Payment 상태 `FAILED`로 기록 후 `502 PAYMENT_GATEWAY_ERROR` 반환
@@ -125,7 +126,7 @@ PROCESSING
 ### 취소 정책
 - `COMPLETED` 상태인 결제는 취소 불가 (`400 PAYMENT_ALREADY_COMPLETED`)
 - `CANCELLED` 상태인 결제는 재취소 불가 (`400 PAYMENT_ALREADY_CANCELLED`)
-- 취소 성공 시 연동된 주문도 자동으로 `CANCELLED` 처리
+- 취소 성공 시 연동된 주문도 자동으로 `CANCELLED` 처리 — 이미 취소된 주문이면 예외 없이 통과(`OrderService.cancelIfNotCancelled`). PG 취소 성공 이후이므로 여기서 예외를 던지면 PG·DB 불일치가 발생
 - PG사 취소 API 호출 실패 시 결제 상태 변경 없음 (`502 PAYMENT_GATEWAY_ERROR`)
 - 취소 사유: 고정값 `"사용자 요청 취소"` (`GatewayConstants.DEFAULT_CANCEL_REASON`)
 - **트랜잭션 분리**: 상태 검증(Tx1) → PG 취소 API 호출(트랜잭션 외부) → DB 업데이트(Tx2) — PG·DB 불일치 방지

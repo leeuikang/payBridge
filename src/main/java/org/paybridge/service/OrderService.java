@@ -105,6 +105,25 @@ public class OrderService {
         log.info("Order cancelled orderId={}", orderId);
     }
 
+    /**
+     * 결제 취소에 따른 주문 취소 반영. 이미 취소된 주문은 예외 없이 통과한다.
+     * <p>
+     * 사용자가 직접 요청하는 {@link #cancelByUser}와 달리 이 메서드는 "결제 취소의 후속 반영"이므로
+     * 이미 CANCELLED인 상태는 오류가 아니라 목표 상태 달성으로 본다. PG 취소 API 성공 이후 실행되는
+     * 트랜잭션에서 호출되기 때문에, 여기서 예외를 던지면 PG는 취소됐는데 DB는 롤백되는 불일치가 발생한다.
+     * docs/COMPENSATION.md 참고.
+     */
+    @Transactional
+    public void cancelIfNotCancelled(Long orderId) {
+        Order order = findById(orderId);
+        if (order.getStatus() == OrderStatus.CANCELLED) {
+            log.info("Order already cancelled, skipped orderId={}", orderId);
+            return;
+        }
+        order.cancel();
+        log.info("Order cancelled orderId={}", orderId);
+    }
+
     @Transactional
     public void cancelByUser(Long userId, Long orderId) {
         Order order = findByIdWithUser(orderId);

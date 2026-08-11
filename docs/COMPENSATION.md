@@ -72,18 +72,38 @@ PG 취소 API 성공 후 즉시 별도 트랜잭션으로 DB 업데이트:
 Tx1 (커밋)            트랜잭션 외부             Tx2 (커밋)
 ────────────────      ─────────────────        ───────────────────────────
 소유권 검증        →   PG 취소 API          →   payment.cancel()
-상태 확인              실패 시 502 반환          + orderService.cancel()
+상태 확인              실패 시 502 반환          + orderService.cancelIfNotCancelled()
 orderId 캡처                                    즉시 커밋 (불일치 방지)
 ```
 
 **기존 방식의 문제 해결:** Tx2 내에서만 DB 변경이 일어나므로,
 PG 취소 성공 후 DB 업데이트가 단일 트랜잭션으로 원자적으로 커밋됩니다.
 
+**Tx2는 절대 예외를 던져서는 안 된다 (2026-08-11 수정):** Tx2는 PG 취소 API가 이미 성공한 뒤에
+실행되므로, 여기서 예외가 발생하면 트랜잭션이 롤백되어 "PG는 취소됨 / DB는 PROCESSING"인
+불일치가 남는다. 초기 구현은 Tx2에서 `orderService.cancel()`을 호출했는데, 이 메서드는 이미
+`CANCELLED`인 주문에 대해 `ORDER_ALREADY_CANCELLED`를 던진다. 따라서 **사용자가 주문을 먼저
+취소한 뒤 결제를 취소하면** 바로 그 불일치가 재현됐다.
+
+```
+주문 PENDING + 결제 PROCESSING
+→ PATCH /orders/{id}/cancel    주문만 CANCELLED
+→ PATCH /payments/{id}/cancel  Tx1 통과 → PG 취소 성공 → Tx2에서 예외 → 롤백
+   결과: PG = 취소됨 / DB Payment = PROCESSING
+```
+
+Tx2의 주문 취소를 멱등 메서드 `OrderService.cancelIfNotCancelled()`로 교체해 해결했다. 이 시점의
+주문 취소는 사용자 요청이 아니라 "결제 취소의 후속 반영"이므로, 이미 취소된 상태는 오류가 아니라
+목표 상태 달성으로 본다. 사용자가 직접 호출하는 `cancelByUser()`는 기존대로 400을 반환한다.
+
+> **설계 원칙**: PG 호출 성공 이후의 트랜잭션(Tx2)에 들어가는 로직은 전부 멱등해야 하며,
+> 상태 검증으로 예외를 던지는 코드를 넣어서는 안 된다. 검증은 Tx1에서 끝내야 한다.
+
 **참고 — `cancel()`은 왜 `transientFailure()`를 구분하지 않는가:** 5개 어댑터의 `cancel()`은
 예외 발생 시 원인(타임아웃/연결 불가 vs 명확한 거절)과 무관하게 전부 `failure()`를 반환하고,
 `PaymentService.cancel()`은 `!result.isSuccess()`이면 바로 `PAYMENT_GATEWAY_ERROR`(502)를 던진다.
 `pay()`와 달리 의도적인 단순화다 — `cancel()`은 PG 호출이 성공한 경우에만 Tx2에서 DB를 변경하고
-(`payment.cancel()` + `orderService.cancel()`), 실패든 타임아웃이든 Tx2 자체를 실행하지 않으므로
+(`payment.cancel()` + `orderService.cancelIfNotCancelled()`), 실패든 타임아웃이든 Tx2 자체를 실행하지 않으므로
 "불명확한 상태를 잘못된 확정 상태로 기록"할 위험이 애초에 없다. 즉 `pay()`에서 `transientFailure()`가
 막아주는 문제(PROCESSING을 섣불리 FAILED로 확정)가 `cancel()`에는 발생하지 않는다.
 다만 현재는 타임아웃과 명확한 거절을 모두 502로 응답하므로, 클라이언트/운영팀이 "재시도 가능한 지연"과

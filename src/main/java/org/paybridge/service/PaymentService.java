@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.paybridge.domain.Order;
 import org.paybridge.domain.Payment;
 import org.paybridge.domain.PaymentMethod;
+import org.paybridge.domain.constant.OrderStatus;
 import org.paybridge.domain.constant.PaymentStatus;
 import org.paybridge.dto.request.PaymentRequest;
 import org.paybridge.exception.BusinessException;
@@ -53,6 +54,10 @@ public class PaymentService {
                 Order order = orderService.findByIdWithUser(request.getOrderId());
                 if (!order.getUser().getId().equals(userId)) {
                     throw new BusinessException(ErrorCode.ACCESS_DENIED);
+                }
+                // PENDING 주문만 결제 가능 — 취소된 주문이 결제 성공 시 confirm()으로 되살아나는 것을 막는다
+                if (order.getStatus() != OrderStatus.PENDING) {
+                    throw new BusinessException(ErrorCode.ORDER_NOT_PAYABLE);
                 }
                 if (order.getTotalAmount() != request.getAmount()) {
                     throw new BusinessException(ErrorCode.INVALID_PAYMENT_AMOUNT);
@@ -152,7 +157,9 @@ public class PaymentService {
         tx.execute(status -> {
             Payment p = paymentRepository.findById(payment.getId()).orElseThrow();
             p.cancel();
-            orderService.cancel(orderId.get());
+            // 이미 취소된 주문이어도 예외를 던지지 않는다 — PG 취소가 성공한 뒤이므로
+            // 여기서 롤백되면 PG는 취소, DB는 PROCESSING인 불일치가 남는다.
+            orderService.cancelIfNotCancelled(orderId.get());
             return null;
         });
         log.info("Payment cancelled paymentId={}", paymentId);

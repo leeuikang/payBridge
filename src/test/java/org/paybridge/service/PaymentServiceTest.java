@@ -31,6 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
@@ -70,9 +71,13 @@ class PaymentServiceTest {
     }
 
     private Order buildOrder(int totalAmount) {
+        return buildOrder(totalAmount, OrderStatus.PENDING);
+    }
+
+    private Order buildOrder(int totalAmount, OrderStatus status) {
         return Order.builder()
                 .user(buildUser(USER_ID))
-                .status(OrderStatus.PENDING)
+                .status(status)
                 .totalAmount(totalAmount)
                 .shippingAddress("서울시 강남구")
                 .build();
@@ -333,6 +338,43 @@ class PaymentServiceTest {
     }
 
     @Test
+    void pay_취소된_주문이면_예외가_발생한다() {
+        Order cancelledOrder = buildOrder(10000, OrderStatus.CANCELLED);
+        PaymentRequest request = PaymentRequest.builder()
+                .orderId(1L)
+                .paymentMethodId(1L)
+                .amount(10000)
+                .build();
+
+        given(orderService.findByIdWithUser(1L)).willReturn(cancelledOrder);
+
+        assertThatThrownBy(() -> paymentService.pay(USER_ID, request))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.ORDER_NOT_PAYABLE);
+        // 취소된 주문이 결제로 되살아나지 않아야 한다
+        assertThat(cancelledOrder.getStatus()).isEqualTo(OrderStatus.CANCELLED);
+        verify(orderService, never()).confirm(any());
+    }
+
+    @Test
+    void pay_이미_확정된_주문이면_예외가_발생한다() {
+        Order confirmedOrder = buildOrder(10000, OrderStatus.CONFIRMED);
+        PaymentRequest request = PaymentRequest.builder()
+                .orderId(1L)
+                .paymentMethodId(1L)
+                .amount(10000)
+                .build();
+
+        given(orderService.findByIdWithUser(1L)).willReturn(confirmedOrder);
+
+        assertThatThrownBy(() -> paymentService.pay(USER_ID, request))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.ORDER_NOT_PAYABLE);
+    }
+
+    @Test
     void cancel_결제가_취소된다() {
         Payment payment = buildPaymentWithUser(PaymentStatus.PROCESSING);
 
@@ -342,6 +384,21 @@ class PaymentServiceTest {
         paymentService.cancel(USER_ID, 1L);
 
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.CANCELLED);
+    }
+
+    @Test
+    void cancel_주문_취소는_멱등_메서드로_반영된다() {
+        // PG 취소 성공 후 실행되는 Tx2에서 예외가 나면 PG·DB 불일치가 남으므로,
+        // 이미 취소된 주문에도 예외를 던지지 않는 cancelIfNotCancelled를 사용해야 한다
+        Payment payment = buildPaymentWithUser(PaymentStatus.PROCESSING);
+
+        given(paymentRepository.findByIdWithUser(1L)).willReturn(Optional.of(payment));
+        given(paymentRepository.findById(any())).willReturn(Optional.of(payment));
+
+        paymentService.cancel(USER_ID, 1L);
+
+        verify(orderService).cancelIfNotCancelled(any());
+        verify(orderService, never()).cancel(any());
     }
 
     @Test

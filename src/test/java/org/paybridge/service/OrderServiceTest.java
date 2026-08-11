@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
@@ -167,6 +168,30 @@ class OrderServiceTest {
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.ORDER_ALREADY_CANCELLED);
+    }
+
+    @Test
+    void cancelIfNotCancelled_주문_상태가_CANCELLED로_변경된다() {
+        // Arrange
+        Order order = Order.builder().status(OrderStatus.PENDING).totalAmount(10000).shippingAddress("서울").build();
+        given(orderRepository.findById(1L)).willReturn(Optional.of(order));
+
+        // Act
+        orderService.cancelIfNotCancelled(1L);
+
+        // Assert
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELLED);
+    }
+
+    @Test
+    void cancelIfNotCancelled_이미_취소된_주문이면_예외없이_통과한다() {
+        // Arrange — PG 취소 성공 후 호출되므로 여기서 예외가 나면 DB가 롤백되어 PG와 불일치한다
+        Order order = Order.builder().status(OrderStatus.CANCELLED).totalAmount(10000).shippingAddress("서울").build();
+        given(orderRepository.findById(1L)).willReturn(Optional.of(order));
+
+        // Act & Assert
+        assertThatCode(() -> orderService.cancelIfNotCancelled(1L)).doesNotThrowAnyException();
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELLED);
     }
 
     @Test

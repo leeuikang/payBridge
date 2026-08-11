@@ -16,6 +16,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
@@ -136,6 +137,39 @@ class NicePayWebhookServiceTest {
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.PROCESSING);
         then(orderService).should(never()).confirm(anyLong());
         then(orderService).should(never()).cancel(anyLong());
+    }
+
+    @Test
+    void handle_결제_정보가_없으면_예외없이_무시된다() {
+        // Arrange — 우리 시스템에 없는 주문은 재시도해도 결과가 같으므로 200으로 응답해야 한다
+        NicePayWebhookPayload payload = buildPayload(
+                NicePayWebhookPayload.RESULT_CODE_SUCCESS,
+                NicePayWebhookPayload.STATUS_PAID,
+                "999");
+        given(paymentRepository.findByOrderId(999L)).willReturn(Optional.empty());
+
+        // Act & Assert
+        assertThatCode(() -> nicePayWebhookService.handle(payload)).doesNotThrowAnyException();
+        then(orderService).should(never()).confirm(anyLong());
+    }
+
+    @Test
+    void handle_금액이_일치하지_않으면_완료_처리하지_않는다() {
+        // Arrange
+        NicePayWebhookPayload payload = buildPayload(
+                NicePayWebhookPayload.RESULT_CODE_SUCCESS,
+                NicePayWebhookPayload.STATUS_PAID,
+                "1");
+        ReflectionTestUtils.setField(payload, "amount", 999);
+        Payment payment = buildPayment(PaymentStatus.PROCESSING);
+        given(paymentRepository.findByOrderId(1L)).willReturn(Optional.of(payment));
+
+        // Act
+        nicePayWebhookService.handle(payload);
+
+        // Assert
+        assertThat(payment.getStatus()).isEqualTo(PaymentStatus.PROCESSING);
+        then(orderService).should(never()).confirm(anyLong());
     }
 
     @Test

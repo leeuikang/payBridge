@@ -22,12 +22,6 @@ public class PaymentMethodService {
     private final UserService userService;
 
     @Transactional(readOnly = true)
-    public PaymentMethod findById(Long paymentMethodId) {
-        return paymentMethodRepository.findById(paymentMethodId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.PAYMENT_METHOD_NOT_FOUND));
-    }
-
-    @Transactional(readOnly = true)
     public List<PaymentMethod> findAllByUserId(Long userId) {
         return paymentMethodRepository.findByUserId(userId);
     }

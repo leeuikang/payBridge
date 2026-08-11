@@ -16,6 +16,7 @@ import java.lang.reflect.Field;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.BDDMockito.given;
@@ -117,6 +118,20 @@ class TossWebhookServiceTest {
 
         // Assert
         then(paymentRepository).should(never()).findByOrderId(anyLong());
+    }
+
+    @Test
+    void handle_결제_정보가_없으면_예외없이_무시된다() throws Exception {
+        // Arrange — 우리 시스템에 없는 주문은 재시도해도 결과가 같으므로 200으로 응답해야 한다
+        TossWebhookPayload payload = buildPayload(
+                TossWebhookPayload.EVENT_PAYMENT_STATUS_CHANGED,
+                TossWebhookPayload.STATUS_DONE,
+                "999");
+        given(paymentRepository.findByOrderId(999L)).willReturn(Optional.empty());
+
+        // Act & Assert
+        assertThatCode(() -> tossWebhookService.handle(payload)).doesNotThrowAnyException();
+        then(orderService).should(never()).confirm(anyLong());
     }
 
     @Test

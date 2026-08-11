@@ -175,6 +175,23 @@ class PaymentIntegrationTest {
     }
 
     @Test
+    void 카드번호가_컬럼_길이를_초과하면_500이_아니라_400을_반환한다() throws Exception {
+        // Act & Assert — masked_number는 VARCHAR(20)이므로 초과 입력은 저장 전에 걸러야 한다
+        mockMvc.perform(post("/api/v1/payment-methods")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                PaymentMethodRequest.builder()
+                                        .type(PaymentMethodType.CARD)
+                                        .gatewayProvider(PaymentGatewayProvider.TOSS)
+                                        .cardNumber("1".repeat(21))
+                                        .isDefault(false)
+                                        .build())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("INVALID_INPUT"));
+    }
+
+    @Test
     void 기본_결제수단_설정_후_isDefault가_true가_된다() throws Exception {
         // Arrange
         Long pmId1 = createPaymentMethod();

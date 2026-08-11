@@ -58,19 +58,6 @@ class UserServiceTest {
     }
 
     @Test
-    void findByEmail_존재하는_이메일이면_반환한다() {
-        // Arrange
-        User user = User.builder().email("test@example.com").name("홍길동").password("encoded").build();
-        given(userRepository.findByEmail("test@example.com")).willReturn(Optional.of(user));
-
-        // Act
-        User result = userService.findByEmail("test@example.com");
-
-        // Assert
-        assertThat(result.getEmail()).isEqualTo("test@example.com");
-    }
-
-    @Test
     void register_신규_이메일이면_저장된다() {
         // Arrange
         RegisterRequest request = RegisterRequest.builder()

@@ -200,11 +200,8 @@ List<Order> findByIdInWithItems(@Param("ids") List<Long> ids);
 @Query("SELECT p FROM Payment p JOIN FETCH p.paymentMethod pm JOIN FETCH pm.user WHERE p.id = :id")
 Optional<Payment> findByIdWithUser(@Param("id") Long id);
 
-// 주문에 대한 결제 존재 여부 확인 (pay() 중복 결제 방지)
+// 주문에 대한 결제 존재 여부 확인 (pay() 중복 결제 방지) + 웹훅의 orderId 기준 조회
 Optional<Payment> findByOrderId(Long orderId);
-
-// 상태별 조회 (운영팀이 PROCESSING 장기 미해결 건 등을 조회할 때 사용)
-List<Payment> findByStatus(PaymentStatus status);
 ```
 
 ### PaymentMethodRepository

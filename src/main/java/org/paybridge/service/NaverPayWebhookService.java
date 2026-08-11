@@ -4,12 +4,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.paybridge.domain.Payment;
 import org.paybridge.domain.constant.PaymentStatus;
-import org.paybridge.exception.BusinessException;
-import org.paybridge.exception.ErrorCode;
 import org.paybridge.gateway.naver.dto.NaverPayWebhookPayload;
 import org.paybridge.repository.PaymentRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Optional;
 
 @Slf4j
 @Service
@@ -32,8 +32,13 @@ public class NaverPayWebhookService {
         String status = payload.getStatus();
         log.info("Webhook received from NAVER orderId={} status={}", orderId, status);
 
-        Payment payment = paymentRepository.findByOrderId(orderId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.PAYMENT_NOT_FOUND));
+        // 우리 시스템에 없는 주문은 재시도해도 결과가 달라지지 않으므로 200으로 응답해 PG 재시도를 막는다
+        Optional<Payment> found = paymentRepository.findByOrderId(orderId);
+        if (found.isEmpty()) {
+            log.warn("Webhook from NAVER ignored: payment not found orderId={}", orderId);
+            return;
+        }
+        Payment payment = found.get();
 
         switch (status) {
             case NaverPayWebhookPayload.STATUS_PAYMENT_COMPLETED -> {

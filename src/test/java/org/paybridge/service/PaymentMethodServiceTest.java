@@ -50,31 +50,6 @@ class PaymentMethodServiceTest {
     }
 
     @Test
-    void findById_존재하는_결제수단이면_반환한다() {
-        // Arrange
-        PaymentMethod paymentMethod = buildPaymentMethod(false);
-        given(paymentMethodRepository.findById(1L)).willReturn(Optional.of(paymentMethod));
-
-        // Act
-        PaymentMethod result = paymentMethodService.findById(1L);
-
-        // Assert
-        assertThat(result.getType()).isEqualTo(PaymentMethodType.CARD);
-    }
-
-    @Test
-    void findById_존재하지_않는_결제수단이면_예외가_발생한다() {
-        // Arrange
-        given(paymentMethodRepository.findById(1L)).willReturn(Optional.empty());
-
-        // Act & Assert
-        assertThatThrownBy(() -> paymentMethodService.findById(1L))
-                .isInstanceOf(BusinessException.class)
-                .extracting("errorCode")
-                .isEqualTo(ErrorCode.PAYMENT_METHOD_NOT_FOUND);
-    }
-
-    @Test
     void register_기본_결제수단으로_등록시_기존_기본이_해제된다() {
         // Arrange
         User user = buildUser();

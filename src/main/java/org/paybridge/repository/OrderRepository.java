@@ -1,7 +1,6 @@
 package org.paybridge.repository;
 
 import org.paybridge.domain.Order;
-import org.paybridge.domain.constant.OrderStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -13,11 +12,7 @@ import java.util.Optional;
 
 public interface OrderRepository extends JpaRepository<Order, Long> {
 
-    List<Order> findByUserId(Long userId);
-
     Page<Order> findByUserId(Long userId, Pageable pageable);
-
-    List<Order> findByUserIdAndStatus(Long userId, OrderStatus status);
 
     @Query("SELECT o FROM Order o JOIN FETCH o.user WHERE o.id = :id")
     Optional<Order> findByIdWithUser(@Param("id") Long id);

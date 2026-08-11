@@ -39,7 +39,7 @@ DB 연결 및 JPA 설정. 엔티티 작성 후 바로 진행.
 
 - [x] `repository/UserRepository.java`
 - [x] `repository/OrderRepository.java` — findByIdWithUser, findByIdWithDetails, findByIdInWithItems JOIN FETCH 쿼리 포함 (2026-08-07: findByUserIdWithItems → 페이지네이션 도입으로 findByUserId(Pageable) + findByIdInWithItems 2단계로 교체)
-- [x] `repository/PaymentRepository.java` — findByIdWithUser, findByIdWithPaymentMethod JOIN FETCH 쿼리 포함
+- [x] `repository/PaymentRepository.java` — findByIdWithUser JOIN FETCH 쿼리 포함 (2026-08-11: 미사용 findByIdWithPaymentMethod, findByStatus 제거)
 - [x] `repository/PaymentMethodRepository.java`
 
 ---

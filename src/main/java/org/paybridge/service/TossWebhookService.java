@@ -26,6 +26,13 @@ public class TossWebhookService {
             return;
         }
 
+        // 다른 PG사는 orderId가 평평한 필드라 parseLong(null)이 NumberFormatException으로 걸러지지만,
+        // TOSS는 중첩 구조(data.orderId)여서 data 누락 시 필드 접근 시점에 NPE가 된다
+        if (payload.getData() == null) {
+            log.warn("Webhook from TOSS ignored: data field missing");
+            return;
+        }
+
         Long orderId;
         try {
             orderId = Long.parseLong(payload.getData().getOrderId());
@@ -49,7 +56,7 @@ public class TossWebhookService {
             case TossWebhookPayload.STATUS_DONE -> {
                 if (payment.getStatus() != PaymentStatus.COMPLETED) {
                     payment.complete();
-                    orderService.confirm(orderId);
+                    orderService.confirmIfNotCancelled(orderId);
                     log.info("Payment completed from TOSS orderId={}", orderId);
                 } else {
                     log.warn("Webhook from TOSS ignored: payment already completed orderId={}", orderId);
@@ -58,7 +65,7 @@ public class TossWebhookService {
             case TossWebhookPayload.STATUS_CANCELED -> {
                 if (payment.getStatus() != PaymentStatus.CANCELLED) {
                     payment.cancel();
-                    orderService.cancel(orderId);
+                    orderService.cancelIfNotCancelled(orderId);
                     log.info("Payment cancelled from TOSS orderId={}", orderId);
                 } else {
                     log.warn("Webhook from TOSS ignored: payment already cancelled orderId={}", orderId);

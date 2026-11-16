@@ -150,7 +150,19 @@ public class WebhookController {
             log.warn("Webhook signature verification failed provider={}", provider);
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
-        handler.accept(objectMapper.readValue(rawBody, payloadType));
+
+        // 해석 불가한 payload는 재시도해도 결과가 달라지지 않으므로 200으로 응답해 PG 재시도를 막는다.
+        // 5xx를 반환하면 절대 성공할 수 없는 요청에 대해 PG가 재시도를 반복한다.
+        // docs/EXCEPTION_FINDINGS.md E-3 참고.
+        T payload;
+        try {
+            payload = objectMapper.readValue(rawBody, payloadType);
+        } catch (Exception e) {
+            log.warn("Webhook payload unparseable provider={} — ignored", provider);
+            return ResponseEntity.ok().build();
+        }
+
+        handler.accept(payload);
         return ResponseEntity.ok().build();
     }
 

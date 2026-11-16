@@ -68,7 +68,7 @@ class PaycoWebhookServiceTest {
 
         // Assert
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.COMPLETED);
-        then(orderService).should().confirm(1L);
+        then(orderService).should().confirmIfNotCancelled(1L);
     }
 
     @Test
@@ -83,7 +83,7 @@ class PaycoWebhookServiceTest {
 
         // Assert
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.CANCELLED);
-        then(orderService).should().cancel(1L);
+        then(orderService).should().cancelIfNotCancelled(1L);
     }
 
     @Test
@@ -110,8 +110,8 @@ class PaycoWebhookServiceTest {
 
         // Assert
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.PROCESSING);
-        then(orderService).should(never()).confirm(anyLong());
-        then(orderService).should(never()).cancel(anyLong());
+        then(orderService).should(never()).confirmIfNotCancelled(anyLong());
+        then(orderService).should(never()).cancelIfNotCancelled(anyLong());
     }
 
     @Test
@@ -122,7 +122,7 @@ class PaycoWebhookServiceTest {
 
         // Act & Assert
         assertThatCode(() -> paycoWebhookService.handle(payload)).doesNotThrowAnyException();
-        then(orderService).should(never()).confirm(anyLong());
+        then(orderService).should(never()).confirmIfNotCancelled(anyLong());
     }
 
     @Test
@@ -138,7 +138,7 @@ class PaycoWebhookServiceTest {
 
         // Assert
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.PROCESSING);
-        then(orderService).should(never()).confirm(anyLong());
+        then(orderService).should(never()).confirmIfNotCancelled(anyLong());
     }
 
     @Test
@@ -153,7 +153,7 @@ class PaycoWebhookServiceTest {
 
         // Assert
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.COMPLETED);
-        then(orderService).should(never()).confirm(anyLong());
+        then(orderService).should(never()).confirmIfNotCancelled(anyLong());
     }
 
     @Test
@@ -168,6 +168,6 @@ class PaycoWebhookServiceTest {
 
         // Assert
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.CANCELLED);
-        then(orderService).should(never()).cancel(anyLong());
+        then(orderService).should(never()).cancelIfNotCancelled(anyLong());
     }
 }

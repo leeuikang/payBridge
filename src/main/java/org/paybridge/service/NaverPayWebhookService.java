@@ -44,7 +44,7 @@ public class NaverPayWebhookService {
             case NaverPayWebhookPayload.STATUS_PAYMENT_COMPLETED -> {
                 if (payment.getStatus() != PaymentStatus.COMPLETED) {
                     payment.complete();
-                    orderService.confirm(orderId);
+                    orderService.confirmIfNotCancelled(orderId);
                     log.info("Payment completed from NAVER orderId={}", orderId);
                 } else {
                     log.warn("Webhook from NAVER ignored: payment already completed orderId={}", orderId);
@@ -53,7 +53,7 @@ public class NaverPayWebhookService {
             case NaverPayWebhookPayload.STATUS_PAYMENT_CANCELLED -> {
                 if (payment.getStatus() != PaymentStatus.CANCELLED) {
                     payment.cancel();
-                    orderService.cancel(orderId);
+                    orderService.cancelIfNotCancelled(orderId);
                     log.info("Payment cancelled from NAVER orderId={}", orderId);
                 } else {
                     log.warn("Webhook from NAVER ignored: payment already cancelled orderId={}", orderId);

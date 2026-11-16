@@ -55,7 +55,7 @@ public class NicePayWebhookService {
                 }
                 if (payment.getStatus() != PaymentStatus.COMPLETED) {
                     payment.complete();
-                    orderService.confirm(orderId);
+                    orderService.confirmIfNotCancelled(orderId);
                     log.info("Payment completed from NICE orderId={}", orderId);
                 } else {
                     log.warn("Webhook from NICE ignored: payment already completed orderId={}", orderId);
@@ -64,7 +64,7 @@ public class NicePayWebhookService {
             case NicePayWebhookPayload.STATUS_CANCELLED -> {
                 if (payment.getStatus() != PaymentStatus.CANCELLED) {
                     payment.cancel();
-                    orderService.cancel(orderId);
+                    orderService.cancelIfNotCancelled(orderId);
                     log.info("Payment cancelled from NICE orderId={}", orderId);
                 } else {
                     log.warn("Webhook from NICE ignored: payment already cancelled orderId={}", orderId);

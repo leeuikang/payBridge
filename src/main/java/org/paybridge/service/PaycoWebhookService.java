@@ -50,7 +50,7 @@ public class PaycoWebhookService {
                 }
                 if (payment.getStatus() != PaymentStatus.COMPLETED) {
                     payment.complete();
-                    orderService.confirm(orderId);
+                    orderService.confirmIfNotCancelled(orderId);
                     log.info("Payment completed from PAYCO orderId={}", orderId);
                 } else {
                     log.warn("Webhook from PAYCO ignored: payment already completed orderId={}", orderId);
@@ -59,7 +59,7 @@ public class PaycoWebhookService {
             case PaycoWebhookPayload.STATUS_PAYMENT_CANCEL -> {
                 if (payment.getStatus() != PaymentStatus.CANCELLED) {
                     payment.cancel();
-                    orderService.cancel(orderId);
+                    orderService.cancelIfNotCancelled(orderId);
                     log.info("Payment cancelled from PAYCO orderId={}", orderId);
                 } else {
                     log.warn("Webhook from PAYCO ignored: payment already cancelled orderId={}", orderId);

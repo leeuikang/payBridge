@@ -124,6 +124,25 @@ public class OrderService {
         log.info("Order cancelled orderId={}", orderId);
     }
 
+    /**
+     * 웹훅 수신에 따른 주문 확정 반영. 이미 취소된 주문은 되살리지 않고 통과한다.
+     * <p>
+     * {@link Order#confirm()}은 상태 검증 없이 전이하므로, 취소된 주문에 뒤늦게 도착한 결제 완료
+     * 웹훅이 주문을 CONFIRMED로 부활시킬 수 있다. {@link #cancelIfNotCancelled}와 짝을 이루는
+     * 멱등 메서드로, 웹훅 경로에서는 이쪽을 사용한다.
+     * docs/EXCEPTION_FINDINGS.md E-4 참고.
+     */
+    @Transactional
+    public void confirmIfNotCancelled(Long orderId) {
+        Order order = findById(orderId);
+        if (order.getStatus() == OrderStatus.CANCELLED) {
+            log.warn("Order already cancelled, confirm skipped orderId={}", orderId);
+            return;
+        }
+        order.confirm();
+        log.info("Order confirmed orderId={}", orderId);
+    }
+
     @Transactional
     public void cancelByUser(Long userId, Long orderId) {
         Order order = findByIdWithUser(orderId);

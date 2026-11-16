@@ -249,4 +249,41 @@ class OrderServiceTest {
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.ACCESS_DENIED);
     }
+
+    @Test
+    void confirmIfNotCancelled_취소된_주문은_되살리지_않는다() {
+        // Arrange
+        Order order = Order.builder().status(OrderStatus.CANCELLED).totalAmount(10000).shippingAddress("서울").build();
+        given(orderRepository.findById(1L)).willReturn(Optional.of(order));
+
+        // Act
+        orderService.confirmIfNotCancelled(1L);
+
+        // Assert
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELLED);
+    }
+
+    @Test
+    void confirmIfNotCancelled_PENDING_주문은_확정된다() {
+        // Arrange
+        Order order = Order.builder().status(OrderStatus.PENDING).totalAmount(10000).shippingAddress("서울").build();
+        given(orderRepository.findById(1L)).willReturn(Optional.of(order));
+
+        // Act
+        orderService.confirmIfNotCancelled(1L);
+
+        // Assert
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.CONFIRMED);
+    }
+
+    @Test
+    void confirmIfNotCancelled_이미_확정된_주문은_예외없이_통과한다() {
+        // Arrange
+        Order order = Order.builder().status(OrderStatus.CONFIRMED).totalAmount(10000).shippingAddress("서울").build();
+        given(orderRepository.findById(1L)).willReturn(Optional.of(order));
+
+        // Act & Assert
+        assertThatCode(() -> orderService.confirmIfNotCancelled(1L)).doesNotThrowAnyException();
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.CONFIRMED);
+    }
 }

@@ -10,6 +10,7 @@ import org.paybridge.domain.constant.PaymentStatus;
 import org.paybridge.dto.request.PaymentRequest;
 import org.paybridge.exception.BusinessException;
 import org.paybridge.exception.ErrorCode;
+import org.paybridge.gateway.PaymentGateway;
 import org.paybridge.gateway.PaymentGatewayFactory;
 import org.paybridge.gateway.PaymentGatewayResult;
 import org.paybridge.repository.PaymentMethodRepository;
@@ -48,6 +49,7 @@ public class PaymentService {
         TransactionTemplate tx = new TransactionTemplate(transactionManager);
 
         // Tx1: 검증 및 PROCESSING 상태 저장 (PG API 호출 전 커밋 — DB 커넥션 미점유)
+        AtomicReference<PaymentGateway> gateway = new AtomicReference<>();
         Payment payment;
         try {
             payment = tx.execute(status -> {
@@ -70,6 +72,10 @@ public class PaymentService {
                 if (!paymentMethod.getUser().getId().equals(userId)) {
                     throw new BusinessException(ErrorCode.ACCESS_DENIED);
                 }
+                // 게이트웨이 해석을 PROCESSING 저장 전에 수행한다 — 저장 후에 실패하면 결제는
+                // PROCESSING으로 남고 order_id UNIQUE 제약 때문에 해당 주문은 재결제가 영구히 불가능해진다.
+                // docs/EXCEPTION_FINDINGS.md E-2 참고.
+                gateway.set(paymentGatewayFactory.getGateway(paymentMethod.getGatewayProvider()));
                 return paymentRepository.save(Payment.builder()
                         .order(order)
                         .paymentMethod(paymentMethod)
@@ -85,9 +91,7 @@ public class PaymentService {
         }
 
         // PG API 호출 (트랜잭션 외부 — DB 커넥션 미점유)
-        PaymentGatewayResult result = paymentGatewayFactory
-                .getGateway(payment.getPaymentMethod().getGatewayProvider())
-                .charge(payment);
+        PaymentGatewayResult result = gateway.get().charge(payment);
 
         if (result.isSuccess()) {
             tx.execute(status -> {

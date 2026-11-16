@@ -13,6 +13,7 @@ import tools.jackson.databind.ObjectMapper;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
@@ -64,6 +65,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 log.warn("JWT authentication failed: {} uri={}", e.getErrorCode().name(), request.getRequestURI());
                 SecurityContextHolder.clearContext();
                 writeErrorResponse(response, e.getErrorCode());
+                return;
+            } catch (UsernameNotFoundException e) {
+                // 토큰은 유효하지만 사용자 행이 사라진 경우. 필터는 DispatcherServlet 외부이므로
+                // 여기서 잡지 않으면 GlobalExceptionHandler가 적용되지 않아 컨테이너 기본 500 HTML이 나간다.
+                // 예외 메시지에 사용자 식별자가 포함되므로 로그로 내보내지 않는다.
+                // docs/EXCEPTION_FINDINGS.md E-5 참고.
+                log.warn("JWT authentication failed: user not found uri={}", request.getRequestURI());
+                SecurityContextHolder.clearContext();
+                writeErrorResponse(response, ErrorCode.INVALID_TOKEN);
                 return;
             }
         }

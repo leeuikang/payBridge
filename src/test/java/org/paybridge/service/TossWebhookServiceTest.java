@@ -87,7 +87,7 @@ class TossWebhookServiceTest {
 
         // Assert
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.COMPLETED);
-        then(orderService).should().confirm(1L);
+        then(orderService).should().confirmIfNotCancelled(1L);
     }
 
     @Test
@@ -105,7 +105,7 @@ class TossWebhookServiceTest {
 
         // Assert
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.CANCELLED);
-        then(orderService).should().cancel(1L);
+        then(orderService).should().cancelIfNotCancelled(1L);
     }
 
     @Test
@@ -131,7 +131,7 @@ class TossWebhookServiceTest {
 
         // Act & Assert
         assertThatCode(() -> tossWebhookService.handle(payload)).doesNotThrowAnyException();
-        then(orderService).should(never()).confirm(anyLong());
+        then(orderService).should(never()).confirmIfNotCancelled(anyLong());
     }
 
     @Test
@@ -149,6 +149,6 @@ class TossWebhookServiceTest {
 
         // Assert
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.COMPLETED);
-        then(orderService).should(never()).confirm(anyLong());
+        then(orderService).should(never()).confirmIfNotCancelled(anyLong());
     }
 }
